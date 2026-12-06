@@ -251,6 +251,12 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
     }
   });
 
+  app.post('/api/chat/close', (req, res) => {
+    const conversation = db.closeConversationByToken(req.get('x-chat-token'));
+    if (!conversation) return res.status(404).json({ error: 'Conversa não encontrada.' });
+    return res.json(conversation);
+  });
+
   /* ---------- chat do balão (administração) ---------- */
   app.get('/api/admin/chats', auth.requireAdmin, (req, res) => res.json(db.listConversations()));
 

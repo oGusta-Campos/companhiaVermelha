@@ -246,3 +246,17 @@
 .admin-feedback.is-error{border-color:#F2C4CE;background:#FBEAEE;color:#7A1029;}
 .admin-feedback.is-error::before{content:'!';background:#B8203C;}
 #card-list-feedback{margin-top:0;margin-bottom:1rem;}
+/* chat: encerrar conversa e histórico preservado */
+.cvc-endbar{display:flex;justify-content:flex-end;padding:.45rem 1.1rem;border-bottom:1px solid #E8E4DE;background:#fff;}
+.cvc-endbar[hidden],.cvc-end[hidden],.cvc-end-confirm[hidden]{display:none;}
+.cvc-end{padding:.3rem .8rem;border:1px solid #E8E4DE;border-radius:999px;background:#fff;color:#5B5652;font:600 .75rem 'Manrope',sans-serif;cursor:pointer;}
+.cvc-end:hover{border-color:#B8203C;color:#B8203C;}
+.cvc-end-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;width:100%;}
+.cvc-end-question{flex:1 1 100%;font-size:.76rem;color:#5B5652;}
+.cvc-end-yes,.cvc-end-no{padding:.35rem .85rem;border-radius:999px;font:700 .75rem 'Manrope',sans-serif;cursor:pointer;}
+.cvc-end-yes{border:0;background:#B8203C;color:#fff;}
+.cvc-end-yes:disabled{opacity:.6;cursor:wait;}
+.cvc-end-no{border:1px solid #E8E4DE;background:#fff;color:#1D1B1A;}
+.cvc-msg.is-archived{opacity:.6;}
+.cvc-divider{align-self:stretch;display:flex;align-items:center;gap:.5rem;color:#A39D97;font:600 .68rem 'Manrope',sans-serif;text-transform:uppercase;letter-spacing:.05em;}
+.cvc-divider::before,.cvc-divider::after{content:'';flex:1;height:1px;background:#E8E4DE;}
