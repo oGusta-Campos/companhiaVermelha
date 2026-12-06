@@ -18,6 +18,8 @@
   var closeButton = document.getElementById('chat-close');
   var closedNote = document.getElementById('chat-closed-note');
   var message = document.getElementById('admin-message');
+  var feedback = document.getElementById('chat-feedback');
+  var feedbackTimer = null;
 
   var STATUS = {
     aguardando: { label: 'Aguardando resposta', className: 'bg-gold-mist text-gold-deep' },
@@ -34,6 +36,23 @@
     message.textContent = text;
     message.classList.remove('hidden', 'bg-red-mist', 'text-red-deep', 'bg-green-50', 'text-green-800');
     message.classList.add(isError ? 'bg-red-mist' : 'bg-green-50', isError ? 'text-red-deep' : 'text-green-800');
+  }
+
+  // Aviso dentro da conversa aberta, perto do campo de resposta.
+  function showFeedback(textValue, isError) {
+    if (!feedback) return showMessage(textValue, isError);
+    clearTimeout(feedbackTimer);
+    feedback.textContent = textValue;
+    feedback.setAttribute('role', isError ? 'alert' : 'status');
+    feedback.classList.remove('hidden', 'is-error', 'is-success');
+    feedback.classList.add(isError ? 'is-error' : 'is-success');
+    if (!isError) feedbackTimer = setTimeout(function () { feedback.classList.add('hidden'); }, 7000);
+  }
+
+  function clearFeedback() {
+    if (!feedback) return;
+    clearTimeout(feedbackTimer);
+    feedback.classList.add('hidden');
   }
 
   function request(url, options) {
@@ -159,8 +178,9 @@
   list.addEventListener('click', function (event) {
     var button = event.target.closest('button[data-chat-id]');
     if (!button) return;
+    clearFeedback();
     openConversation(button.dataset.chatId).then(function () { reply.focus(); })
-      .catch(function (error) { showMessage(error.message, true); });
+      .catch(function (error) { showFeedback(error.message, true); });
   });
 
   filter.addEventListener('change', renderList);
@@ -176,10 +196,10 @@
     }).then(function (conversation) {
       reply.value = '';
       renderThread(conversation);
-      showMessage('Resposta enviada. O visitante verá um aviso no chat.', false);
+      showFeedback('Resposta enviada. O visitante verá um aviso no chat.', false);
       return refreshList();
     }).catch(function (error) {
-      showMessage(error.message, true);
+      showFeedback(error.message, true);
     }).then(function () {
       sendButton.disabled = false;
     });
@@ -197,10 +217,10 @@
     request('/api/admin/chats/' + encodeURIComponent(selectedId) + '/close', { method: 'POST' })
       .then(function (conversation) {
         renderThread(conversation);
-        showMessage('Conversa encerrada.', false);
+        showFeedback('Conversa encerrada.', false);
         return refreshList();
       })
-      .catch(function (error) { showMessage(error.message, true); });
+      .catch(function (error) { showFeedback(error.message, true); });
   });
 
   function poll() {
