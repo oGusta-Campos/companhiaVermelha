@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perguntas frequentes | Companhia Vermelha</title>
+<meta name="description" content="Respostas sobre roteiros, documentos, viagens em grupo e atendimento da Companhia Vermelha.">
+<link rel="icon" type="image/png" href="assets/images/logo-companhia-vermelha.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          paper: '#FFFFFF',
+          mist: '#F6F5F2',
+          ink: '#1D1B1A',
+          inksoft: '#5B5652',
+          red: { DEFAULT: '#B8203C', deep: '#7A1029', mist: '#FBEAEE' },
+          gold: { DEFAULT: '#B4933A', deep: '#83691F', mist: '#F6EFDA' },
+          line: '#E8E4DE',
+        },
+        fontFamily: {
+          display: ['Manrope', 'sans-serif'],
+          sans: ['Inter', 'sans-serif'],
+        },
+      }
+    }
+  }
+</script>
+
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="font-sans text-ink antialiased">
+<a href="#conteudo" class="skip-link font-display font-semibold text-sm">Pular para o conteúdo</a>
+<!-- SVG SPRITE -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ic-menu" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
+    <symbol id="ic-close" viewBox="0 0 24 24"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></symbol>
+    <symbol id="ic-chevron-down" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+    <symbol id="ic-chevron-left" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+    <symbol id="ic-chevron-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+    <symbol id="ic-pin" viewBox="0 0 24 24"><path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+    <symbol id="ic-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+    <symbol id="ic-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M16 8l-4 4-4 8 4-4 4-8z"/></symbol>
+    <symbol id="ic-cap" viewBox="0 0 24 24"><path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M6 10.5V15c0 1.3 2.7 3 6 3s6-1.7 6-3v-4.5"/><line x1="22" y1="8" x2="22" y2="14"/></symbol>
+    <symbol id="ic-book" viewBox="0 0 24 24"><path d="M12 6C10 4 6 4 4 5v14c2-1 6-1 8 1 2-2 6-2 8-1V5c-2-1-6-1-8 1z"/><line x1="12" y1="6" x2="12" y2="20"/></symbol>
+    <symbol id="ic-building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><line x1="8" y1="7" x2="8" y2="7.01"/><line x1="12" y1="7" x2="12" y2="7.01"/><line x1="16" y1="7" x2="16" y2="7.01"/><line x1="8" y1="11" x2="8" y2="11.01"/><line x1="12" y1="11" x2="12" y2="11.01"/><line x1="16" y1="11" x2="16" y2="11.01"/><line x1="8" y1="15" x2="8" y2="15.01"/><line x1="16" y1="15" x2="16" y2="15.01"/><line x1="10" y1="21" x2="10" y2="17"/><line x1="14" y1="21" x2="14" y2="17"/></symbol>
+    <symbol id="ic-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="8 12.5 11 15.5 16 9"/></symbol>
+    <symbol id="ic-arrow-right" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+    <symbol id="ic-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></symbol>
+    <symbol id="ic-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="ic-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z"/></symbol>
+    <symbol id="ic-users" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.3"/><path d="M3.5 19c0-3 2.5-5.3 5.5-5.3s5.5 2.3 5.5 5.3"/><circle cx="17.3" cy="9.7" r="2.6"/><path d="M15.2 13.9c2.3.2 4.3 2.2 4.3 5.1"/></symbol>
+    <symbol id="ic-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+    <symbol id="ic-message" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></symbol>
+    <symbol id="ic-instagram" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.4A4 4 0 1 1 12.6 8 4 4 0 0 1 16 11.4z"/><circle cx="17.6" cy="6.4" r="0.6" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="ic-facebook" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></symbol>
+    <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="ic-flask" viewBox="0 0 24 24"><path d="M9 2h6"/><path d="M10 2v6.2L4.6 18a2 2 0 0 0 1.8 3h11.2a2 2 0 0 0 1.8-3L14 8.2V2"/><line x1="8" y1="14" x2="16" y2="14"/></symbol>
+  </defs>
+</svg>
+<!-- HEADER -->
+<header id="site-header" class="fixed top-0 inset-x-0 z-50">
+  <div class="site-header-inner max-w-7xl mx-auto px-4 md:px-6 flex items-center justify-between">
+    <a href="index.html" class="site-brand" aria-label="Companhia Vermelha — início">
+      <img src="assets/images/logo-companhia-vermelha.png" alt="Companhia Vermelha — viagens para países comunistas" class="brand-logo">
+    </a>
+
+    <nav class="hidden xl:flex items-center gap-5 font-semibold text-[13px] text-ink" aria-label="Navegação principal">
+      <a href="index.html" class="nav-link">Início</a>
+      <a href="destinos.html" class="nav-link">Destinos</a>
+      <a href="experiencias.html" class="nav-link">Experiências</a>
+      <a href="roteiros.html" class="nav-link">Roteiros</a>
+      <a href="caderno.html" class="nav-link">Caderno Vermelho</a>
+      <a href="faq.html" class="nav-link" aria-current="page">FAQ</a>
+      <a href="contato.html" class="nav-link">Contato</a>
+    </nav>
+
+    <div class="flex items-center gap-3">
+      <a href="contato.html#planejar" class="hidden md:inline-flex btn-primary items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold font-display">
+        Planejar minha viagem
+        <svg class="w-4 h-4"><use href="#ic-arrow-right"/></svg>
+      </a>
+      <button id="menu-toggle" class="xl:hidden w-11 h-11 flex items-center justify-center rounded-full border border-line bg-white" aria-expanded="false" aria-controls="mobile-menu" aria-label="Abrir menu">
+        <svg class="w-5 h-5" id="menu-icon"><use href="#ic-menu"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- mobile nav -->
+  <div id="mobile-menu" class="xl:hidden max-h-0 opacity-0 overflow-hidden bg-white border-t border-line">
+    <nav class="flex flex-col px-6 py-4 gap-1 font-medium" aria-label="Navegação móvel">
+      <a href="index.html" class="mob-link py-2.5 border-b border-line">Início</a>
+      <a href="destinos.html" class="mob-link py-2.5 border-b border-line">Destinos</a>
+      <a href="experiencias.html" class="mob-link py-2.5 border-b border-line">Experiências</a>
+      <a href="roteiros.html" class="mob-link py-2.5 border-b border-line">Roteiros</a>
+      <a href="caderno.html" class="mob-link py-2.5 border-b border-line">Caderno Vermelho</a>
+      <a href="faq.html" class="mob-link py-2.5 border-b border-line" aria-current="page">Perguntas frequentes</a>
+      <a href="contato.html" class="mob-link py-2.5 border-b border-line">Contato</a>
+      <a href="contato.html#planejar" class="mob-link btn-primary text-center rounded-full px-5 py-3 mt-4 font-display font-semibold">Planejar minha viagem</a>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo">
+<section id="faq-topo" class="pt-40 pb-14 md:pt-48 md:pb-16 bg-mist">
+  <div class="max-w-4xl mx-auto px-5 md:px-8 text-center">
+    <p class="text-red font-display font-semibold text-sm uppercase tracking-wide mb-3">Central de ajuda</p>
+    <h1 class="font-display font-800 text-4xl md:text-[3rem] leading-tight tracking-tight">Perguntas frequentes</h1>
+    <p class="mt-4 text-inksoft text-[15px] md:text-base max-w-2xl mx-auto">Respostas rápidas sobre roteiros, documentos, viagens em grupo e atendimento. Se a sua dúvida não estiver aqui, fale com a equipe pelo chat.</p>
+
+    <form class="faq-search mt-9" role="search" onsubmit="return false">
+      <label for="faq-busca" class="sr-only">Buscar nas perguntas frequentes</label>
+      <svg class="faq-search-icon w-5 h-5" aria-hidden="true"><use href="#ic-search"/></svg>
+      <input id="faq-busca" type="search" autocomplete="off" placeholder="Busque por visto, roteiro, grupo, chat…" class="faq-search-input">
+    </form>
+
+    <div class="mt-6 flex flex-wrap justify-center gap-2" id="faq-filtros" role="group" aria-label="Filtrar por tema">
+      <button type="button" class="tag-pill active rounded-full px-4 py-1.5 text-sm font-medium" data-faq-filter="todas" aria-pressed="true">Todas</button>
+      <button type="button" class="tag-pill rounded-full px-4 py-1.5 text-sm font-medium" data-faq-filter="viagem" aria-pressed="false">Viagem e roteiros</button>
+      <button type="button" class="tag-pill rounded-full px-4 py-1.5 text-sm font-medium" data-faq-filter="documentos" aria-pressed="false">Documentos e saúde</button>
+      <button type="button" class="tag-pill rounded-full px-4 py-1.5 text-sm font-medium" data-faq-filter="grupos" aria-pressed="false">Grupos e instituições</button>
+      <button type="button" class="tag-pill rounded-full px-4 py-1.5 text-sm font-medium" data-faq-filter="atendimento" aria-pressed="false">Atendimento</button>
+    </div>
+    <p id="faq-contagem" class="mt-5 text-sm text-inksoft" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="py-16 md:py-20 bg-white">
+  <div class="max-w-4xl mx-auto px-5 md:px-8">
+
+    <div class="faq-group" data-faq-group="viagem">
+      <div class="faq-group-head">
+        <span class="faq-group-icon"><svg class="w-5 h-5"><use href="#ic-compass"/></svg></span>
+        <div>
+          <h2 class="font-display font-800 text-2xl">Viagem e roteiros</h2>
+          <p class="text-inksoft text-sm mt-1">Como escolher destino, duração e o tipo de experiência.</p>
+        </div>
+      </div>
+      <div class="mt-6 space-y-3">
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="viagem" id="turistas-comuns">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">A Companhia Vermelha atende turistas comuns?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6"><p class="pb-6 text-inksoft text-[15px] leading-relaxed">Sim. Além das viagens acadêmicas e institucionais, montamos roteiros de turismo tradicional para quem quer conhecer Cuba, China ou Vietnã com foco em cultura, história, gastronomia e paisagens.</p></div>
+        </div>
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="viagem" id="roteiro-personalizado">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">É possível montar um roteiro personalizado?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6"><p class="pb-6 text-inksoft text-[15px] leading-relaxed">Sim. Duração, cidades, atividades e ritmo podem ser ajustados. Preencha o <a href="contato.html#planejar" class="text-red font-semibold underline">formulário de planejamento</a> com o que você procura e a equipe monta uma proposta a partir dele.</p></div>
+        </div>
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="viagem" id="quantos-dias">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">Quantos dias são recomendados para cada destino?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6">
+            <ul class="pb-6 text-inksoft text-[15px] leading-relaxed space-y-1.5 list-disc pl-5">
+              <li><strong class="text-ink">Cuba:</strong> de 7 a 10 dias para Havana e mais uma ou duas cidades.</li>
+              <li><strong class="text-ink">China:</strong> de 10 a 14 dias, porque as distâncias entre as cidades são grandes.</li>
+              <li><strong class="text-ink">Vietnã:</strong> de 8 a 12 dias para percorrer norte, centro e sul.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="viagem" id="mais-de-um-pais">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">Dá para visitar mais de um país na mesma viagem?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6"><p class="pb-6 text-inksoft text-[15px] leading-relaxed">Sim, principalmente China e Vietnã, que são vizinhos. Combinar Cuba com um destino asiático exige mais dias e voos longos, então recomendamos planejar com antecedência.</p></div>
+        </div>
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="viagem" id="melhor-epoca">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">Qual é a melhor época para viajar?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6"><p class="pb-6 text-inksoft text-[15px] leading-relaxed">Depende do destino e da região. Em geral, evitar a temporada de chuvas e os grandes feriados locais deixa a viagem mais confortável. Ao planejar, indicamos o período mais adequado para o roteiro escolhido.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="faq-group" data-faq-group="documentos">
+      <div class="faq-group-head">
+        <span class="faq-group-icon"><svg class="w-5 h-5"><use href="#ic-book"/></svg></span>
+        <div>
+          <h2 class="font-display font-800 text-2xl">Documentos e saúde</h2>
+          <p class="text-inksoft text-sm mt-1">Passaporte, visto, vacinas e seguro viagem.</p>
+        </div>
+      </div>
+      <div class="mt-6 space-y-3">
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="documentos" id="visto">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">Vocês ajudam com documentação e visto?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6"><p class="pb-6 text-inksoft text-[15px] leading-relaxed">Sim. A equipe orienta sobre os documentos de cada destino. As regras de entrada mudam com frequência e dependem da sua nacionalidade, então sempre confirme as exigências no consulado ou no site oficial do país antes de comprar passagens.</p></div>
+        </div>
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="documentos" id="passaporte">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">Qual deve ser a validade do passaporte?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6"><p class="pb-6 text-inksoft text-[15px] leading-relaxed">Como regra prática, o passaporte deve valer por pelo menos seis meses depois da data de retorno e ter páginas livres para carimbos. Confira o prazo exato exigido pelo destino.</p></div>
+        </div>
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="documentos" id="vacinas-seguro">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">Preciso de vacinas ou seguro viagem?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6"><p class="pb-6 text-inksoft text-[15px] leading-relaxed">Recomendamos seguro viagem em todos os roteiros, e alguns países podem exigi-lo na entrada. Sobre vacinas, consulte um serviço de saúde do viajante algumas semanas antes do embarque para receber a orientação adequada ao seu caso.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="faq-group" data-faq-group="grupos">
+      <div class="faq-group-head">
+        <span class="faq-group-icon"><svg class="w-5 h-5"><use href="#ic-cap"/></svg></span>
+        <div>
+          <h2 class="font-display font-800 text-2xl">Grupos e instituições</h2>
+          <p class="text-inksoft text-sm mt-1">Viagens educacionais, visitas técnicas e programas para instituições.</p>
+        </div>
+      </div>
+      <div class="mt-6 space-y-3">
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="grupos" id="universidades">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">Vocês organizam viagens para universidades e escolas?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6"><p class="pb-6 text-inksoft text-[15px] leading-relaxed">Sim, com programas educacionais estruturados para grupos escolares, universitários e corpo docente. Os objetivos de aprendizagem orientam a escolha das visitas e atividades. Veja mais em <a href="experiencias.html#educacional" class="text-red font-semibold underline">Experiências</a>.</p></div>
+        </div>
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="grupos" id="visitas-tecnicas">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">É possível organizar visitas técnicas?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6"><p class="pb-6 text-inksoft text-[15px] leading-relaxed">Sim, dependendo da disponibilidade das instituições locais. Quanto antes o pedido chegar, maiores as chances de confirmar as visitas desejadas.</p></div>
+        </div>
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="grupos" id="tamanho-grupo">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">Existe um número mínimo de participantes?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6"><p class="pb-6 text-inksoft text-[15px] leading-relaxed">Não há mínimo para roteiros individuais. Para programas de grupo, o tamanho ideal é combinado no planejamento, de acordo com as visitas e o tipo de transporte.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="faq-group" data-faq-group="atendimento">
+      <div class="faq-group-head">
+        <span class="faq-group-icon"><svg class="w-5 h-5"><use href="#ic-message"/></svg></span>
+        <div>
+          <h2 class="font-display font-800 text-2xl">Atendimento</h2>
+          <p class="text-inksoft text-sm mt-1">Como falar com a equipe e acompanhar sua mensagem.</p>
+        </div>
+      </div>
+      <div class="mt-6 space-y-3">
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="atendimento" id="como-funciona-chat">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">Como funciona o chat do canto da tela?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6">
+            <ol class="pb-6 text-inksoft text-[15px] leading-relaxed space-y-1.5 list-decimal pl-5">
+              <li>Clique no balão vermelho, escreva sua dúvida e envie. Não precisa de login.</li>
+              <li>O chat mostra <strong class="text-ink">“aguardando um administrador”</strong> até a resposta chegar. Você pode fechar a janela e continuar navegando.</li>
+              <li>Quando um administrador responder, o balão ganha um número e aparece um aviso na tela.</li>
+              <li>A conversa fica salva neste navegador, e você pode continuar escrevendo depois.</li>
+            </ol>
+          </div>
+        </div>
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="atendimento" id="chat-ou-formulario">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">Quando usar o chat e quando usar o formulário de planejamento?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6"><p class="pb-6 text-inksoft text-[15px] leading-relaxed">O chat é ideal para dúvidas rápidas. O <a href="contato.html#planejar" class="text-red font-semibold underline">formulário de planejamento</a> é melhor quando você já sabe destino, datas e número de viajantes e quer receber uma proposta de roteiro.</p></div>
+        </div>
+        <div class="acc-item faq-item bg-white rounded-[16px] border border-line" data-open="false" data-category="atendimento" id="conta">
+          <button class="acc-trigger w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left" aria-expanded="false">
+            <span class="font-display font-700">Preciso criar uma conta para usar o site?</span>
+            <svg class="acc-chevron w-5 h-5 text-red shrink-0"><use href="#ic-chevron-down"/></svg>
+          </button>
+          <div class="acc-panel px-5 md:px-6"><p class="pb-6 text-inksoft text-[15px] leading-relaxed">Não. Todas as páginas, o formulário de planejamento e o chat funcionam sem login. As contas servem apenas para a equipe que administra o conteúdo do site.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="faq-vazio" class="hidden text-center rounded-[20px] border border-dashed border-line p-10">
+      <p class="font-display font-700 text-lg">Nenhuma pergunta encontrada</p>
+      <p class="mt-2 text-inksoft text-sm">Tente outra palavra ou pergunte direto para a equipe.</p>
+    </div>
+
+    <div class="faq-cta mt-14 rounded-[24px] p-8 md:p-10 text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div>
+        <p class="font-display font-800 text-2xl">Não encontrou sua resposta?</p>
+        <p class="mt-2 text-white/80 text-[15px]">Mande sua pergunta no chat. Um administrador responde por lá mesmo.</p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a href="contato.html#contato" data-open-chat class="inline-flex items-center gap-2 rounded-full bg-white text-red-deep px-6 py-3 font-display font-bold text-sm hover:bg-gold-mist transition-colors"><svg class="w-4 h-4"><use href="#ic-message"/></svg>Abrir o chat</a>
+        <a href="contato.html" class="inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3 font-display font-bold text-sm hover:bg-white/10 transition-colors">Outras formas de contato</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<!-- FOOTER -->
+<footer class="bg-ink text-white/70 pt-20 pb-10">
+  <div class="max-w-7xl mx-auto px-5 md:px-8 grid sm:grid-cols-2 lg:grid-cols-5 gap-10">
+    <div class="lg:col-span-2">
+      <a href="index.html" class="footer-brand" aria-label="Companhia Vermelha — início">
+        <img src="assets/images/logo-companhia-vermelha.png" alt="Companhia Vermelha" class="footer-logo">
+      </a>
+      <p class="mt-4 text-sm leading-relaxed max-w-xs">Turismo, cultura e conhecimento através de novas perspectivas.</p>
+      <form id="newsletter-form" novalidate class="mt-6 flex gap-2 max-w-xs">
+        <label for="newsletter-email" class="sr-only">Seu e-mail</label>
+        <input id="newsletter-email" type="email" required placeholder="Seu e-mail" class="flex-1 min-w-0 rounded-[10px] bg-white/10 border border-white/15 px-4 py-2.5 text-sm text-white placeholder-white/40">
+        <button type="submit" class="shrink-0 rounded-[10px] bg-red px-4 py-2.5 text-sm font-semibold font-display">OK</button>
+      </form>
+      <p id="newsletter-msg" class="form-msg mt-2 text-xs text-gold items-center gap-1.5"><svg class="w-3.5 h-3.5"><use href="#ic-check"/></svg>Inscrição confirmada.</p>
+    </div>
+
+    <div>
+      <h4 class="font-display font-700 text-white text-sm uppercase tracking-wide">Companhia</h4>
+      <ul class="mt-4 space-y-2.5 text-sm">
+        <li><a href="index.html#sobre" class="hover:text-white transition-colors">Sobre nós</a></li>
+        <li><a href="roteiros.html#passos" class="hover:text-white transition-colors">Como funciona</a></li>
+        <li><a href="contato.html#contato" class="hover:text-white transition-colors">Contato</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4 class="font-display font-700 text-white text-sm uppercase tracking-wide">Destinos</h4>
+      <ul class="mt-4 space-y-2.5 text-sm">
+        <li><a href="destinos.html" class="hover:text-white transition-colors">Cuba</a></li>
+        <li><a href="destinos.html" class="hover:text-white transition-colors">China</a></li>
+        <li><a href="destinos.html" class="hover:text-white transition-colors">Vietnã</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4 class="font-display font-700 text-white text-sm uppercase tracking-wide">Experiências</h4>
+      <ul class="mt-4 space-y-2.5 text-sm">
+        <li><a href="experiencias.html#experiencias" class="hover:text-white transition-colors">Turismo</a></li>
+        <li><a href="experiencias.html#educacional" class="hover:text-white transition-colors">Educação</a></li>
+        <li><a href="experiencias.html#experiencias" class="hover:text-white transition-colors">Pesquisa</a></li>
+        <li><a href="experiencias.html#institucional" class="hover:text-white transition-colors">Institucional</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-5 md:px-8 mt-14 pt-8 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs text-white/45">
+    <p>© <span id="year"></span> Companhia Vermelha. Todos os direitos reservados.</p>
+    <div class="flex gap-5">
+      <a href="faq.html" class="hover:text-white transition-colors">FAQ</a>
+      <a href="#" class="hover:text-white transition-colors">Documentação</a>
+      <a href="#" class="hover:text-white transition-colors">Política de Privacidade</a>
+      <a href="#" class="hover:text-white transition-colors">Termos de Uso</a>
+    </div>
+  </div>
+</footer>
+
+<a href="contato.html#contato" class="float-btn fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-red text-white flex items-center justify-center hover:bg-red-deep transition-colors" aria-label="Abrir chat"><svg class="w-6 h-6"><use href="#ic-message"/></svg></a>
+<script src="js/main.js" defer></script>
+<script src="/js/faq.js" defer></script>
+<script src="/js/auth.js" defer></script>
+<script src="/js/chat.js" defer></script>
+</body>
+</html>

@@ -93,9 +93,7 @@
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Não foi possível entrar.');
-        const requestedNext = new URLSearchParams(window.location.search).get('next');
-        const destination = result.role === 'admin' && requestedNext === '/admin' ? '/admin' :
-          (result.role === 'admin' ? '/admin' : '/index.html');
+        const destination = result.role === 'admin' ? '/admin' : '/index.html';
         window.location.assign(destination);
       } catch (error) {
         message.textContent = error.message || 'Não foi possível conectar ao servidor local.';
