@@ -3,6 +3,7 @@ const path = require('node:path');
 const express = require('express');
 const { createSessionMiddleware } = require('./session');
 const { createAuthMiddleware } = require('./auth');
+const { isUniqueViolation } = require('./db-driver');
 
 const PUBLIC_PAGES = [
   'index.html', 'destinos.html', 'experiencias.html', 'roteiros.html', 'caderno.html', 'faq.html', 'contato.html'
@@ -13,7 +14,7 @@ const PUBLIC_CARD_SCRIPT = '<script src="/js/public-cards.js" defer></script>';
 const CHAT_SCRIPT = '<script src="/js/chat.js" defer></script>';
 
 function sendPublicPage(publicDir, page) {
-  return (req, res) => {
+  return async (req, res) => {
     fs.readFile(path.join(publicDir, page), 'utf8', (error, markup) => {
       if (error) return res.status(error.code === 'ENOENT' ? 404 : 500).send('Página não encontrada.');
       const scripts = [];
@@ -80,7 +81,7 @@ function sendError(res, error) {
   if (error instanceof TypeError) {
     return res.status(400).json({ error: error.message });
   }
-  if (error && /UNIQUE constraint failed/i.test(error.message)) {
+  if (isUniqueViolation(error)) {
     return res.status(409).json({ error: 'Já existe um registro com esses dados.' });
   }
   return res.status(500).json({ error: 'Não foi possível concluir a operação.' });
@@ -117,60 +118,58 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
     app.use(`/${folder}`, express.static(path.join(publicDir, folder), { index: false, dotfiles: 'deny' }));
   }
 
-  app.get('/admin', (req, res, next) => {
-    if (!auth.currentUser(req)) return res.redirect('/login.html?next=%2Fadmin');
+  app.get('/admin', async (req, res, next) => {
+    if (!await auth.currentUser(req)) return res.redirect('/login.html?next=%2Fadmin');
     return auth.requireAdmin(req, res, next);
-  }, (req, res) => {
+  }, async (req, res) => {
     res.sendFile(path.join(adminDir, 'admin.html'), (error) => {
       if (error && !res.headersSent) res.status(error.statusCode || 404).send('Painel administrativo não encontrado.');
     });
   });
 
-  app.get('/api/session', (req, res) => {
-    const user = auth.currentUser(req);
+  app.get('/api/session', async (req, res) => {
+    const user = await auth.currentUser(req);
     if (!user) return res.json({ authenticated: false, username: null, role: null });
     return res.json({ authenticated: true, username: user.username, role: user.role });
   });
 
-  app.post('/api/login', (req, res) => {
+  app.post('/api/login', async (req, res) => {
     const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const user = auth.authenticate(username, password);
+    const user = await auth.authenticate(username, password);
     if (!user) return res.status(401).json({ error: 'Usuário ou senha inválidos.' });
     req.session.login(user);
     return res.json({ authenticated: true, username: user.username, role: user.role });
   });
 
-  app.post('/api/logout', (req, res) => {
+  app.post('/api/logout', async (req, res) => {
     req.session.clear();
     return res.json({ authenticated: false });
   });
 
-  app.get('/api/cards', (req, res) => {
+  app.get('/api/cards', async (req, res) => {
     const type = req.query.type;
     if (!CARD_TYPES.has(type)) return res.status(400).json({ error: 'Tipo de card inválido.' });
-    return res.json(db.listCards(type));
+    return res.json(await db.listCards(type));
   });
 
-  app.get('/api/admin/users', auth.requireAdmin, (req, res) => res.json(db.listUsers()));
-  app.post('/api/admin/users', auth.requireAdmin, (req, res) => {
+  app.get('/api/admin/users', auth.requireAdmin, async (req, res) => res.json(await db.listUsers()));
+  app.post('/api/admin/users', auth.requireAdmin, async (req, res) => {
     try {
-      const created = db.createUser(req.body);
+      const created = await db.createUser(req.body);
       return res.status(201).json(created);
     } catch (error) {
-      if (error && /UNIQUE constraint failed/i.test(error.message)) {
-        return res.status(409).json({ error: 'Já existe um usuário com esse nome. Escolha outro nome de acesso.' });
-      }
+      if (error && error.code === 'DUPLICATE_USER') return res.status(409).json({ error: error.message });
       return sendError(res, error);
     }
   });
 
-  app.delete('/api/admin/users/:id', auth.requireAdmin, (req, res) => {
+  app.delete('/api/admin/users/:id', auth.requireAdmin, async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Identificador de usuário inválido.' });
     if (id === req.user.id) return res.status(409).json({ error: 'Você não pode apagar a conta que está usando.' });
     try {
-      if (!db.deleteUser(id)) return res.status(404).json({ error: 'Usuário não encontrado.' });
+      if (!await db.deleteUser(id)) return res.status(404).json({ error: 'Usuário não encontrado.' });
       return res.json({ deleted: true });
     } catch (error) {
       if (error.code === 'LAST_ADMIN') return res.status(409).json({ error: error.message });
@@ -178,33 +177,33 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
     }
   });
 
-  app.get('/api/admin/cards', auth.requireAdmin, (req, res) => {
+  app.get('/api/admin/cards', auth.requireAdmin, async (req, res) => {
     const type = req.query.type;
     if (type && !CARD_TYPES.has(type)) return res.status(400).json({ error: 'Tipo de card inválido.' });
     try {
-      return res.json(type ? db.listCards(type) : [...db.listCards('destination'), ...db.listCards('article')]);
+      return res.json(type ? await db.listCards(type) : [...await db.listCards('destination'), ...await db.listCards('article')]);
     } catch (error) {
       return sendError(res, error);
     }
   });
 
-  app.post('/api/admin/cards', auth.requireAdmin, (req, res) => {
+  app.post('/api/admin/cards', auth.requireAdmin, async (req, res) => {
     try {
       const card = makeCardInput(req.body);
       card.image = validateImageAsset(card.image, publicDir);
-      return res.status(201).json(db.createCard(card));
+      return res.status(201).json(await db.createCard(card));
     } catch (error) {
       return sendError(res, error);
     }
   });
 
-  app.patch('/api/admin/cards/:id', auth.requireAdmin, (req, res) => {
+  app.patch('/api/admin/cards/:id', auth.requireAdmin, async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Identificador de card inválido.' });
     try {
       const card = makeCardInput(req.body);
       card.image = validateImageAsset(card.image, publicDir);
-      const updated = db.updateCard(id, card);
+      const updated = await db.updateCard(id, card);
       if (!updated) return res.status(404).json({ error: 'Card não encontrado.' });
       return res.json(updated);
     } catch (error) {
@@ -212,18 +211,18 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
     }
   });
 
-  app.delete('/api/admin/cards/:id', auth.requireAdmin, (req, res) => {
+  app.delete('/api/admin/cards/:id', auth.requireAdmin, async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Identificador de card inválido.' });
-    if (!db.deleteCard(id)) return res.status(404).json({ error: 'Card não encontrado.' });
+    if (!await db.deleteCard(id)) return res.status(404).json({ error: 'Card não encontrado.' });
     return res.json({ deleted: true });
   });
 
   /* ---------- chat do balão (visitante) ---------- */
-  app.post('/api/chat', (req, res) => {
+  app.post('/api/chat', async (req, res) => {
     try {
-      const user = auth.currentUser(req);
-      const created = db.createConversation({
+      const user = await auth.currentUser(req);
+      const created = await db.createConversation({
         name: req.body?.name,
         message: req.body?.message,
         userId: user ? user.id : null,
@@ -235,15 +234,15 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
     }
   });
 
-  app.get('/api/chat', (req, res) => {
-    const conversation = db.getConversationByToken(req.get('x-chat-token'));
+  app.get('/api/chat', async (req, res) => {
+    const conversation = await db.getConversationByToken(req.get('x-chat-token'));
     if (!conversation) return res.status(404).json({ error: 'Conversa não encontrada.' });
     return res.json(conversation);
   });
 
-  app.post('/api/chat/messages', (req, res) => {
+  app.post('/api/chat/messages', async (req, res) => {
     try {
-      const conversation = db.addVisitorMessage(req.get('x-chat-token'), req.body?.message);
+      const conversation = await db.addVisitorMessage(req.get('x-chat-token'), req.body?.message);
       if (!conversation) return res.status(404).json({ error: 'Conversa não encontrada.' });
       return res.status(201).json(conversation);
     } catch (error) {
@@ -251,28 +250,28 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
     }
   });
 
-  app.post('/api/chat/close', (req, res) => {
-    const conversation = db.closeConversationByToken(req.get('x-chat-token'));
+  app.post('/api/chat/close', async (req, res) => {
+    const conversation = await db.closeConversationByToken(req.get('x-chat-token'));
     if (!conversation) return res.status(404).json({ error: 'Conversa não encontrada.' });
     return res.json(conversation);
   });
 
   /* ---------- chat do balão (administração) ---------- */
-  app.get('/api/admin/chats', auth.requireAdmin, (req, res) => res.json(db.listConversations()));
+  app.get('/api/admin/chats', auth.requireAdmin, async (req, res) => res.json(await db.listConversations()));
 
-  app.get('/api/admin/chats/:id', auth.requireAdmin, (req, res) => {
+  app.get('/api/admin/chats/:id', auth.requireAdmin, async (req, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: 'Identificador de conversa inválido.' });
-    const conversation = db.getConversation(id);
+    const conversation = await db.getConversation(id);
     if (!conversation) return res.status(404).json({ error: 'Conversa não encontrada.' });
     return res.json(conversation);
   });
 
-  app.post('/api/admin/chats/:id/messages', auth.requireAdmin, (req, res) => {
+  app.post('/api/admin/chats/:id/messages', auth.requireAdmin, async (req, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: 'Identificador de conversa inválido.' });
     try {
-      const conversation = db.addAdminMessage(id, req.user.username, req.body?.message);
+      const conversation = await db.addAdminMessage(id, req.user.username, req.body?.message);
       if (!conversation) return res.status(404).json({ error: 'Conversa não encontrada.' });
       return res.status(201).json(conversation);
     } catch (error) {
@@ -280,10 +279,10 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
     }
   });
 
-  app.post('/api/admin/chats/:id/close', auth.requireAdmin, (req, res) => {
+  app.post('/api/admin/chats/:id/close', auth.requireAdmin, async (req, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: 'Identificador de conversa inválido.' });
-    const conversation = db.closeConversation(id);
+    const conversation = await db.closeConversation(id);
     if (!conversation) return res.status(404).json({ error: 'Conversa não encontrada.' });
     return res.json(conversation);
   });

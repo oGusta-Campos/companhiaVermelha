@@ -44,7 +44,7 @@ $env:PORT=3001; npm start
 - O balão vermelho no canto inferior direito abre um chat. O visitante escreve sem precisar de login e acompanha o status: **enviada**, **aguardando um administrador** e **respondida**. Quando chega uma resposta, o balão mostra um número e aparece um aviso na tela. A conversa fica salva no navegador do visitante.
 - No painel (`/admin`), a seção **Mensagens do chat** lista as conversas, com as que aguardam resposta primeiro. Ali o administrador responde ou encerra uma conversa. A lista se atualiza sozinha a cada 15 segundos.
 - A página `faq.html` reúne as perguntas frequentes, com busca, filtro por tema e links diretos para cada pergunta (ex.: `faq.html#visto`). A página de contato agora mostra os três caminhos de atendimento: chat, formulário de planejamento e FAQ.
-- No Vercel, o banco é temporário (veja abaixo), então as conversas do chat também podem sumir quando uma nova instância sobe.
+- No Vercel, as conversas ficam salvas no Supabase (veja abaixo). Sem o Supabase, o banco é temporário e as conversas podem sumir.
 
 ## Dados locais
 
@@ -58,21 +58,36 @@ Ao rodar localmente, o servidor escuta somente em `127.0.0.1`. Para publicar na 
 
 - `public/`: páginas públicas, CSS, JavaScript e imagens (no Vercel, servidos direto pela CDN).
 - `admin/admin.html`: painel, entregue só pelo servidor depois do login de administrador.
-- `server.js` e `server/`: servidor Express, autenticação e banco SQLite.
+- `server.js` e `server/`: servidor Express, autenticação e banco (SQLite local ou Postgres/Supabase, em `server/db-driver.js`).
 
 ## Publicação no Vercel
 
-O `server.js` detecta o Vercel (variável `VERCEL`) e, nesse caso, exporta o app Express em vez de abrir uma porta e grava o SQLite no diretório temporário, porque o restante do disco da função é somente leitura.
+O `server.js` detecta o Vercel (variável `VERCEL`) e, nesse caso, exporta o app Express em vez de abrir uma porta.
 
-Opcionalmente, defina em *Project Settings → Environment Variables*:
+### Banco de dados permanente com Supabase
 
-- `ADMIN_PASSWORD`: troca a senha padrão `admin123` do usuário `admin`.
+No Vercel cada cópia da função tem seu próprio disco temporário, então um SQLite lá perde usuários, cards e conversas. Por isso o site usa um Postgres do Supabase quando encontra `DATABASE_URL` ou `POSTGRES_URL`:
+
+1. No Vercel, abra o projeto → *Storage* (ou *Integrations*) → *Supabase* → crie/conecte um banco. A integração cria a variável `POSTGRES_URL` sozinha.
+   - Alternativa manual: no Supabase, *Connect* → *Transaction pooler* (porta 6543), copie a URL, troque `[YOUR-PASSWORD]` pela senha do banco e salve no Vercel como `DATABASE_URL`.
+2. Faça um novo deploy. No primeiro acesso o servidor cria as tabelas, copia os cards de `data/seed-cards.json` e cria o usuário `admin`.
+
+As tabelas ficam com RLS ligado e sem políticas: a API REST pública do Supabase não consegue ler nem gravar nelas, só o servidor do site.
+
+Variáveis em *Project Settings → Environment Variables*:
+
+- `DATABASE_URL` ou `POSTGRES_URL`: conexão com o Postgres do Supabase (veja acima).
 - `SESSION_SECRET` (recomendado): texto aleatório longo para assinar o cookie de login. Todas as cópias da função usam o mesmo valor, então o login vale em qualquer uma delas. Sem essa variável, o segredo é derivado da senha do admin.
+- `ADMIN_PASSWORD`: troca a senha padrão `admin123` do usuário `admin`. Só vale quando o banco ainda não tem admin.
 
-Limitações no Vercel: o banco temporário é recriado a partir de `data/seed-cards.json` sempre que uma nova instância sobe, então cards, usuários e conversas do chat criados pelo painel não são permanentes e podem não aparecer em todas as cópias da função ao mesmo tempo. O login do `admin` funciona em todas as cópias. Para um painel com dados permanentes, use um banco externo ou hospede o servidor em um serviço com disco persistente.
+Sem `DATABASE_URL`/`POSTGRES_URL`, o Vercel volta a usar um SQLite temporário e os dados criados pelo painel não são permanentes.
+
+Localmente nada muda: sem essas variáveis o site usa `data/companhia-vermelha.sqlite`. Para testar com o Supabase no computador, defina `DATABASE_URL` antes do `npm start`.
 
 ## Testes
 
 ```powershell
 npm test
 ```
+
+Os testes de Postgres (`tests/postgres.test.js`) só rodam com `TEST_DATABASE_URL` apontando para um Postgres de teste; cada teste cria e apaga o próprio banco. Não use o banco do Supabase de produção para isso.

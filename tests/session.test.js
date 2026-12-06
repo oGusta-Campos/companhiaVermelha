@@ -19,14 +19,14 @@ async function startInstance(t, { secret = SECRET } = {}) {
   fs.mkdirSync(adminDir, { recursive: true });
   fs.mkdirSync(path.join(publicDir, 'assets', 'images'), { recursive: true });
   fs.writeFileSync(path.join(adminDir, 'admin.html'), '<h1>painel privado</h1>');
-  const { db } = initializeDatabase(path.join(root, 'db.sqlite'),
-    path.resolve(__dirname, '../data/seed-cards.json'), { adminPassword: 'admin123' });
+  const { db } = (await initializeDatabase(path.join(root, 'db.sqlite'),
+    path.resolve(__dirname, '../data/seed-cards.json'), { adminPassword: 'admin123' }));
   const app = createApp({ db, sessionSecret: secret, publicDir, adminDir });
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(async () => {
     await new Promise((resolve) => server.close(resolve));
-    db.close();
+    (await db.close());
     fs.rmSync(root, { recursive: true, force: true });
   });
   return { db, baseUrl: `http://127.0.0.1:${server.address().port}` };
@@ -59,8 +59,8 @@ test('cookie adulterado, de outro segredo ou de outro usuário com o mesmo id é
   const b = await startInstance(t);
   const other = await startInstance(t, { secret: 'outro-segredo-completamente-diferente' });
 
-  a.db.createUser({ username: 'ana', password: '1', role: 'admin' });
-  b.db.createUser({ username: 'bruno', password: '1', role: 'admin' });
+  (await a.db.createUser({ username: 'ana', password: '1', role: 'admin' }));
+  (await b.db.createUser({ username: 'bruno', password: '1', role: 'admin' }));
   const anaCookie = await login(a.baseUrl, 'ana', '1');
 
   // Mesmo id, outra pessoa: não pode herdar o acesso.
