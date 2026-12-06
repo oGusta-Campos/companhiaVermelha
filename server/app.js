@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
-const session = require('express-session');
+const { createSessionMiddleware } = require('./session');
 const { createAuthMiddleware } = require('./auth');
 
 const PUBLIC_PAGES = [
@@ -106,18 +106,7 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
   app.disable('x-powered-by');
   if (secureCookies) app.set('trust proxy', 1);
   app.use(express.json({ limit: '32kb' }));
-  app.use(session({
-    name: 'companhia.sid',
-    secret: sessionSecret,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      sameSite: 'strict',
-      secure: secureCookies,
-      maxAge: 4 * 60 * 60 * 1000
-    }
-  }));
+  app.use(createSessionMiddleware({ secret: sessionSecret, secure: secureCookies }));
 
   app.get('/', sendPublicPage(publicDir, 'index.html'));
   PUBLIC_PAGES.forEach((page) => {
@@ -129,7 +118,7 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
   }
 
   app.get('/admin', (req, res, next) => {
-    if (!req.session.userId) return res.redirect('/login.html?next=%2Fadmin');
+    if (!auth.currentUser(req)) return res.redirect('/login.html?next=%2Fadmin');
     return auth.requireAdmin(req, res, next);
   }, (req, res) => {
     res.sendFile(path.join(adminDir, 'admin.html'), (error) => {
@@ -138,7 +127,7 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
   });
 
   app.get('/api/session', (req, res) => {
-    const user = req.session && req.session.userId ? db.getUserById(req.session.userId) : null;
+    const user = auth.currentUser(req);
     if (!user) return res.json({ authenticated: false, username: null, role: null });
     return res.json({ authenticated: true, username: user.username, role: user.role });
   });
@@ -148,20 +137,13 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const user = auth.authenticate(username, password);
     if (!user) return res.status(401).json({ error: 'Usuário ou senha inválidos.' });
-    req.session.regenerate((error) => {
-      if (error) return res.status(500).json({ error: 'Não foi possível iniciar a sessão.' });
-      req.session.userId = user.id;
-      return res.json({ authenticated: true, username: user.username, role: user.role });
-    });
+    req.session.login(user);
+    return res.json({ authenticated: true, username: user.username, role: user.role });
   });
 
   app.post('/api/logout', (req, res) => {
-    if (!req.session) return res.json({ authenticated: false });
-    req.session.destroy((error) => {
-      if (error) return res.status(500).json({ error: 'Não foi possível encerrar a sessão.' });
-      res.clearCookie('companhia.sid', { httpOnly: true, sameSite: 'strict', secure: secureCookies });
-      return res.json({ authenticated: false });
-    });
+    req.session.clear();
+    return res.json({ authenticated: false });
   });
 
   app.get('/api/cards', (req, res) => {
@@ -240,7 +222,7 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
   /* ---------- chat do balão (visitante) ---------- */
   app.post('/api/chat', (req, res) => {
     try {
-      const user = req.session && req.session.userId ? db.getUserById(req.session.userId) : null;
+      const user = auth.currentUser(req);
       const created = db.createConversation({
         name: req.body?.name,
         message: req.body?.message,

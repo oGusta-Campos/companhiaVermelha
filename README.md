@@ -48,7 +48,7 @@ $env:PORT=3001; npm start
 
 ## Dados locais
 
-O SQLite é criado em `data/companhia-vermelha.sqlite`, com os cards iniciais copiados de `data/seed-cards.json`. O banco e os arquivos auxiliares são ignorados pelo Git para não publicar senhas nem conteúdo criado localmente. As senhas são armazenadas em hash; as sessões ficam em memória e são encerradas quando o servidor reinicia.
+O SQLite é criado em `data/companhia-vermelha.sqlite`, com os cards iniciais copiados de `data/seed-cards.json`. O banco e os arquivos auxiliares são ignorados pelo Git para não publicar senhas nem conteúdo criado localmente. As senhas são armazenadas em hash. O login fica num cookie assinado (`companhia.sid`, válido por 4 horas e renovado enquanto o painel está em uso); o servidor confere a assinatura e se a conta ainda existe no banco a cada requisição. Rodando localmente sem `SESSION_SECRET`, reiniciar o servidor encerra os logins.
 
 As senhas de usuários comuns e administradores criados pelo painel não têm regra de tamanho ou composição. O campo também pode ficar vazio.
 
@@ -67,9 +67,9 @@ O `server.js` detecta o Vercel (variável `VERCEL`) e, nesse caso, exporta o app
 Opcionalmente, defina em *Project Settings → Environment Variables*:
 
 - `ADMIN_PASSWORD`: troca a senha padrão `admin123` do usuário `admin`.
-- `SESSION_SECRET`: texto aleatório longo para assinar os cookies de sessão.
+- `SESSION_SECRET` (recomendado): texto aleatório longo para assinar o cookie de login. Todas as cópias da função usam o mesmo valor, então o login vale em qualquer uma delas. Sem essa variável, o segredo é derivado da senha do admin.
 
-Limitações no Vercel: o banco temporário é recriado a partir de `data/seed-cards.json` sempre que uma nova instância sobe, então cards e usuários criados pelo painel não são permanentes, e as sessões ficam na memória de cada instância. Para um painel com dados permanentes, use um banco externo ou hospede o servidor em um serviço com disco persistente.
+Limitações no Vercel: o banco temporário é recriado a partir de `data/seed-cards.json` sempre que uma nova instância sobe, então cards, usuários e conversas do chat criados pelo painel não são permanentes e podem não aparecer em todas as cópias da função ao mesmo tempo. O login do `admin` funciona em todas as cópias. Para um painel com dados permanentes, use um banco externo ou hospede o servidor em um serviço com disco persistente.
 
 ## Testes
 

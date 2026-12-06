@@ -1,13 +1,23 @@
 const { verifyPassword } = require('./database');
 
 function createAuthMiddleware(db) {
-  function requireLogin(req, res, next) {
-    const userId = req.session && req.session.userId;
-    const user = userId ? db.getUserById(userId) : null;
-    if (!user) {
-      if (req.session) req.session.userId = null;
-      return res.status(401).json({ error: 'Autenticação necessária.' });
+  // Confere no banco a conta indicada pelo cookie. O nome também precisa bater,
+  // para que um id reaproveitado em outro banco não herde o acesso de outra pessoa.
+  function currentUser(req) {
+    const session = req.session;
+    if (!session || !session.userId) return null;
+    const user = db.getUserById(session.userId);
+    if (!user || user.username !== session.username) {
+      session.clear();
+      return null;
     }
+    session.touch(user);
+    return user;
+  }
+
+  function requireLogin(req, res, next) {
+    const user = currentUser(req);
+    if (!user) return res.status(401).json({ error: 'Autenticação necessária.' });
     req.user = user;
     return next();
   }
@@ -27,7 +37,7 @@ function createAuthMiddleware(db) {
     return { id: user.id, username: user.username, role: user.role };
   }
 
-  return { authenticate, requireLogin, requireAdmin };
+  return { authenticate, currentUser, requireLogin, requireAdmin };
 }
 
 module.exports = { createAuthMiddleware };
