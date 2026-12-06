@@ -25,11 +25,11 @@ async function startTestServer(t) {
   fs.writeFileSync(path.join(publicDir, 'login.html'), '<h1>login</h1>');
   fs.writeFileSync(path.join(adminDir, 'admin.html'), '<h1>painel privado</h1>');
   fs.writeFileSync(path.join(assetsDir, 'cuba.jpg'), 'imagem local');
-  const { db, initialAdminPassword } = initializeDatabase(
+  const { db, initialAdminPassword } = (await initializeDatabase(
     path.join(root, 'data', 'test.sqlite'),
     path.resolve(__dirname, '../data/seed-cards.json')
-  );
-  db.createUser({ username: 'aluno', password: 'senha-aluno-123', role: 'user' });
+  ));
+  (await db.createUser({ username: 'aluno', password: 'senha-aluno-123', role: 'user' }));
   const app = appModule.createApp({ db, sessionSecret: 'test-only-session-secret-32-bytes-minimum', publicDir });
   const server = http.createServer(app);
   await new Promise((resolve, reject) => {
@@ -38,7 +38,7 @@ async function startTestServer(t) {
   });
   t.after(async () => {
     await new Promise((resolve) => server.close(resolve));
-    db.close();
+    (await db.close());
     fs.rmSync(root, { recursive: true, force: true });
   });
   const address = server.address();
@@ -51,10 +51,10 @@ async function startTestServer(t) {
 async function startRealSiteServer(t) {
   assert.ok(appModule, 'server/app.js deve criar o app Express');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'companhia-site-test-'));
-  const { db, initialAdminPassword } = initializeDatabase(
+  const { db, initialAdminPassword } = (await initializeDatabase(
     path.join(root, 'data', 'test.sqlite'),
     path.resolve(__dirname, '../data/seed-cards.json')
-  );
+  ));
   const app = appModule.createApp({
     db,
     sessionSecret: 'test-only-session-secret-32-bytes-minimum',
@@ -68,7 +68,7 @@ async function startRealSiteServer(t) {
   });
   t.after(async () => {
     await new Promise((resolve) => server.close(resolve));
-    db.close();
+    (await db.close());
     fs.rmSync(root, { recursive: true, force: true });
   });
   return { baseUrl: `http://127.0.0.1:${server.address().port}`, initialAdminPassword };

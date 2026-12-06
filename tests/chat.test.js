@@ -8,22 +8,22 @@ const path = require('node:path');
 const { initializeDatabase } = require('../server/database.js');
 const { createApp } = require('../server/app.js');
 
-function tempDatabase(t) {
+async function tempDatabase(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'companhia-chat-test-'));
-  const { db } = initializeDatabase(
+  const { db } = (await initializeDatabase(
     path.join(root, 'data', 'test.sqlite'),
     path.resolve(__dirname, '../data/seed-cards.json'),
     { adminPassword: 'senha-admin-teste' }
-  );
-  t.after(() => {
-    db.close();
+  ));
+  t.after(async () => {
+    (await db.close());
     fs.rmSync(root, { recursive: true, force: true });
   });
   return { db, root };
 }
 
 async function startServer(t) {
-  const { db, root } = tempDatabase(t);
+  const { db, root } = await tempDatabase(t);
   const publicDir = path.join(root, 'public');
   fs.mkdirSync(path.join(publicDir, 'assets', 'images'), { recursive: true });
   fs.writeFileSync(path.join(publicDir, 'index.html'), '<body><h1>público</h1></body>');
@@ -44,37 +44,37 @@ async function adminCookie(baseUrl) {
   return response.headers.get('set-cookie').split(';')[0];
 }
 
-test('conversa muda de status: aguardando → respondida → aguardando → encerrada', (t) => {
-  const { db } = tempDatabase(t);
-  const { token, conversation } = db.createConversation({ name: '  Ana ', message: ' Olá, tudo bem? ' });
+test('conversa muda de status: aguardando → respondida → aguardando → encerrada', async (t) => {
+  const { db } = await tempDatabase(t);
+  const { token, conversation } = (await db.createConversation({ name: '  Ana ', message: ' Olá, tudo bem? ' }));
   assert.ok(token.length >= 30);
   assert.equal(conversation.visitorName, 'Ana');
   assert.equal(conversation.status, 'aguardando');
   assert.deepEqual(conversation.messages.map((m) => [m.sender, m.body]), [['visitor', 'Olá, tudo bem?']]);
 
-  const answered = db.addAdminMessage(conversation.id, 'admin', 'Oi, Ana!');
+  const answered = (await db.addAdminMessage(conversation.id, 'admin', 'Oi, Ana!'));
   assert.equal(answered.status, 'respondida');
   assert.equal(answered.messages.at(-1).authorName, 'admin');
 
-  const again = db.addVisitorMessage(token, 'Obrigada!');
+  const again = (await db.addVisitorMessage(token, 'Obrigada!'));
   assert.equal(again.status, 'aguardando');
-  assert.equal(db.getConversationByToken(token).messages.length, 3);
+  assert.equal((await db.getConversationByToken(token)).messages.length, 3);
 
-  const closed = db.closeConversation(conversation.id);
+  const closed = (await db.closeConversation(conversation.id));
   assert.equal(closed.status, 'encerrada');
-  assert.throws(() => db.addVisitorMessage(token, 'Mais uma'), { code: 'CHAT_CLOSED' });
-  assert.throws(() => db.addAdminMessage(conversation.id, 'admin', 'Mais uma'), { code: 'CHAT_CLOSED' });
+  await assert.rejects(async () => (await db.addVisitorMessage(token, 'Mais uma')), { code: 'CHAT_CLOSED' });
+  await assert.rejects(async () => (await db.addAdminMessage(conversation.id, 'admin', 'Mais uma')), { code: 'CHAT_CLOSED' });
 });
 
-test('chat valida mensagens e não aceita token desconhecido', (t) => {
-  const { db } = tempDatabase(t);
-  assert.throws(() => db.createConversation({ message: '   ' }), TypeError);
-  assert.throws(() => db.createConversation({ message: 'x'.repeat(1001) }), TypeError);
-  assert.throws(() => db.createConversation({ name: 'n'.repeat(61), message: 'oi' }), TypeError);
-  assert.equal(db.createConversation({ message: 'oi' }).conversation.visitorName, 'Visitante');
-  assert.equal(db.getConversationByToken('token-inexistente'), null);
-  assert.equal(db.addVisitorMessage('token-inexistente', 'oi'), null);
-  assert.equal(db.getConversation(9999), null);
+test('chat valida mensagens e não aceita token desconhecido', async (t) => {
+  const { db } = await tempDatabase(t);
+  await assert.rejects(async () => (await db.createConversation({ message: '   ' })), TypeError);
+  await assert.rejects(async () => (await db.createConversation({ message: 'x'.repeat(1001) })), TypeError);
+  await assert.rejects(async () => (await db.createConversation({ name: 'n'.repeat(61), message: 'oi' })), TypeError);
+  assert.equal((await db.createConversation({ message: 'oi' })).conversation.visitorName, 'Visitante');
+  assert.equal((await db.getConversationByToken('token-inexistente')), null);
+  assert.equal((await db.addVisitorMessage('token-inexistente', 'oi')), null);
+  assert.equal((await db.getConversation(9999)), null);
 });
 
 test('API do chat: visitante envia, admin responde e visitante vê a resposta', async (t) => {

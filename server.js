@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const os = require('node:os');
 const path = require('node:path');
 const { createApp } = require('./server/app');
-const { initializeDatabase } = require('./server/database');
+const { lazyDatabase, openDatabase } = require('./server/database');
 const { startLocalServer } = require('./server/startup');
 
 // No Vercel o código roda como função serverless: o disco do projeto é somente
@@ -20,9 +20,19 @@ const DB_PATH = process.env.DB_PATH || (IS_VERCEL
 // Defina ADMIN_PASSWORD para usar outra. Ela só vale quando o banco ainda não tem admin.
 const DEFAULT_ADMIN_PASSWORD = 'admin123';
 
-const { db, initialAdminPassword } = initializeDatabase(DB_PATH, SEED_PATH, {
+// Com DATABASE_URL (ou POSTGRES_URL, criada pela integração Supabase do Vercel)
+// os dados ficam no Postgres do Supabase e não se perdem. Sem ela, usa SQLite.
+const DATABASE_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+if (IS_VERCEL && !DATABASE_URL) {
+  console.warn('DATABASE_URL não definida: usando SQLite temporário. Os dados somem quando o Vercel reinicia a função.');
+}
+
+const db = lazyDatabase(() => openDatabase({
+  databaseUrl: DATABASE_URL,
+  dbPath: DB_PATH,
+  seedPath: SEED_PATH,
   adminPassword: process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD
-});
+}));
 // O segredo assina o cookie de login. No Vercel cada cópia da função precisa usar
 // o MESMO segredo, senão o login feito em uma cópia não vale na outra e o painel
 // volta para a tela de login. O ideal é definir SESSION_SECRET nas variáveis de
@@ -52,6 +62,13 @@ if (IS_VERCEL) {
     process.exit(1);
   }
 
+  db.ready().then(({ initialAdminPassword }) => startServer(initialAdminPassword), (error) => {
+    console.error(`Não foi possível abrir o banco de dados: ${error.message}`);
+    process.exitCode = 1;
+  });
+}
+
+function startServer(initialAdminPassword) {
   const server = startLocalServer(app, {
     port: PORT,
     initialAdminPassword,
@@ -69,8 +86,7 @@ if (IS_VERCEL) {
 
   const shutdown = () => {
     server.close(() => {
-      db.close();
-      process.exit(0);
+      db.close().finally(() => process.exit(0));
     });
   };
 
