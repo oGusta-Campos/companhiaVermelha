@@ -176,6 +176,9 @@ function createApp({ db, sessionSecret, publicDir, adminDir = path.join(publicDi
       const created = db.createUser(req.body);
       return res.status(201).json(created);
     } catch (error) {
+      if (error && /UNIQUE constraint failed/i.test(error.message)) {
+        return res.status(409).json({ error: 'Já existe um usuário com esse nome. Escolha outro nome de acesso.' });
+      }
       return sendError(res, error);
     }
   });

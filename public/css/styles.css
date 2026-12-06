@@ -236,3 +236,13 @@
 .cvc-toggle svg{width:24px;height:24px;}
 .cvc-close svg,.cvc-panel .cvc-send svg{width:18px;height:18px;}
 .cvc-toast-close svg{width:16px;height:16px;}
+
+/* ---------- painel admin: avisos junto de cada formulário ---------- */
+.admin-feedback{display:flex;align-items:flex-start;gap:.55rem;margin-top:1rem;padding:.75rem 1rem;border:1px solid transparent;border-radius:12px;font-size:.875rem;line-height:1.45;}
+.admin-feedback.hidden{display:none;}
+.admin-feedback::before{flex:0 0 auto;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font:800 .75rem/20px 'Manrope',sans-serif;text-align:center;}
+.admin-feedback.is-success{border-color:#BFE3CB;background:#ECF7EF;color:#1E6B3A;}
+.admin-feedback.is-success::before{content:'✓';background:#2F9E58;}
+.admin-feedback.is-error{border-color:#F2C4CE;background:#FBEAEE;color:#7A1029;}
+.admin-feedback.is-error::before{content:'!';background:#B8203C;}
+#card-list-feedback{margin-top:0;margin-bottom:1rem;}

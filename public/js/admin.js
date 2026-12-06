@@ -20,10 +20,35 @@
   const knownCards = new Map();
   const knownUsers = new Map();
 
+  const userFeedback = document.getElementById('user-feedback');
+  const cardFeedback = document.getElementById('card-feedback');
+  const cardListFeedback = document.getElementById('card-list-feedback');
+  const feedbackTimers = new WeakMap();
+
+  // Aviso no topo da página: só para falhas gerais, como não conseguir carregar o painel.
   function showMessage(text, isError) {
     message.textContent = text;
     message.classList.remove('hidden', 'bg-red-mist', 'text-red-deep', 'bg-green-50', 'text-green-800');
     message.classList.add(isError ? 'bg-red-mist' : 'bg-green-50', isError ? 'text-red-deep' : 'text-green-800');
+  }
+
+  // Aviso ao lado do formulário ou da lista em que a ação aconteceu.
+  function showFeedback(box, text, isError) {
+    if (!box) return showMessage(text, isError);
+    clearTimeout(feedbackTimers.get(box));
+    box.textContent = text;
+    box.setAttribute('role', isError ? 'alert' : 'status');
+    box.classList.remove('hidden', 'is-error', 'is-success');
+    box.classList.add(isError ? 'is-error' : 'is-success');
+    if (!isError) {
+      feedbackTimers.set(box, setTimeout(() => box.classList.add('hidden'), 7000));
+    }
+  }
+
+  function clearFeedback(box) {
+    if (!box) return;
+    clearTimeout(feedbackTimers.get(box));
+    box.classList.add('hidden');
   }
 
   async function request(url, options) {
@@ -133,6 +158,7 @@
 
   userForm.addEventListener('submit', async (event) => {
     event.preventDefault();
+    clearFeedback(userFeedback);
     const formData = new FormData(userForm);
     const button = userForm.querySelector('button[type="submit"]');
     button.disabled = true;
@@ -147,10 +173,11 @@
         })
       });
       userForm.reset();
-      showMessage(`Usuário ${user.username} adicionado. Anote a senha informada no cadastro.`, false);
+      showFeedback(userFeedback, `Usuário ${user.username} adicionado. Anote a senha informada no cadastro.`, false);
       await refreshUsers();
     } catch (error) {
-      showMessage(error.message, true);
+      showFeedback(userFeedback, error.message, true);
+      userForm.querySelector('#user-username').focus();
     } finally {
       button.disabled = false;
     }
@@ -165,9 +192,9 @@
     try {
       await request(`/api/admin/users/${encodeURIComponent(user.id)}`, { method: 'DELETE' });
       await refreshUsers();
-      showMessage(`Usuário ${user.username} apagado.`, false);
+      showFeedback(userFeedback, `Usuário ${user.username} apagado.`, false);
     } catch (error) {
-      showMessage(error.message, true);
+      showFeedback(userFeedback, error.message, true);
     } finally {
       button.disabled = false;
     }
@@ -175,6 +202,7 @@
 
   cardForm.addEventListener('submit', async (event) => {
     event.preventDefault();
+    clearFeedback(cardFeedback);
     const id = cardIdInput.value;
     const card = {
       type: cardTypeInput.value,
@@ -198,10 +226,10 @@
       cardForm.reset();
       cardIdInput.value = '';
       cardOrderInput.value = '0';
-      showMessage(id ? 'Card atualizado.' : 'Card adicionado.', false);
+      showFeedback(cardFeedback, id ? 'Card atualizado.' : 'Card adicionado.', false);
       await refreshCards();
     } catch (error) {
-      showMessage(error.message, true);
+      showFeedback(cardFeedback, error.message, true);
     } finally {
       cardSaveButton.disabled = false;
     }
@@ -215,7 +243,8 @@
 
   cardFilter.addEventListener('change', () => {
     setCardForm(null);
-    refreshCards().catch((error) => showMessage(error.message, true));
+    clearFeedback(cardListFeedback);
+    refreshCards().catch((error) => showFeedback(cardListFeedback, error.message, true));
   });
 
   cardList.addEventListener('click', async (event) => {
@@ -225,15 +254,16 @@
     if (!card) return;
     if (button.dataset.cardAction === 'edit') {
       setCardForm(card);
+      clearFeedback(cardFeedback);
       return;
     }
     if (button.dataset.cardAction === 'delete' && window.confirm(`Apagar o card “${card.title}”?`)) {
       try {
         await request(`/api/admin/cards/${encodeURIComponent(card.id)}`, { method: 'DELETE' });
-        showMessage('Card apagado.', false);
+        showFeedback(cardListFeedback, 'Card apagado.', false);
         await refreshCards();
       } catch (error) {
-        showMessage(error.message, true);
+        showFeedback(cardListFeedback, error.message, true);
       }
     }
   });
