@@ -6,6 +6,9 @@ const { DatabaseSync } = require('node:sqlite');
 const CARD_TYPES = new Set(['destination', 'article']);
 const USER_ROLES = new Set(['user', 'admin']);
 const MAX_TAGS = 12;
+const CHAT_MAX_MESSAGE = 1000;
+const CHAT_MAX_NAME = 60;
+const CHAT_MAX_MESSAGES_PER_CONVERSATION = 100;
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const passwordHash = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -93,6 +96,44 @@ function validateUser({ username, password, role }) {
   if (!USER_ROLES.has(role)) throw new TypeError('Papel de usuário inválido.');
 }
 
+function hashChatToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function validateChatMessage(message) {
+  if (typeof message !== 'string' || !message.trim()) {
+    throw new TypeError('Escreva uma mensagem antes de enviar.');
+  }
+  if (message.length > CHAT_MAX_MESSAGE) {
+    throw new TypeError(`A mensagem pode ter no máximo ${CHAT_MAX_MESSAGE} caracteres.`);
+  }
+  return message.trim();
+}
+
+function validateChatName(name) {
+  if (name === undefined || name === null || name === '') return '';
+  if (typeof name !== 'string' || name.length > CHAT_MAX_NAME) {
+    throw new TypeError(`O nome pode ter no máximo ${CHAT_MAX_NAME} caracteres.`);
+  }
+  return name.trim();
+}
+
+function chatError(code, message) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
+function toChatMessage(row) {
+  return {
+    id: row.id,
+    sender: row.sender,
+    authorName: row.author_name,
+    body: row.body,
+    createdAt: row.created_at
+  };
+}
+
 function initializeDatabase(dbPath, seedPath, { adminPassword } = {}) {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   const connection = new DatabaseSync(dbPath);
@@ -123,6 +164,24 @@ function initializeDatabase(dbPath, seedPath, { adminPassword } = {}) {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS chat_conversations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      token_hash TEXT NOT NULL UNIQUE,
+      visitor_name TEXT NOT NULL,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      status TEXT NOT NULL DEFAULT 'aguardando' CHECK (status IN ('aguardando', 'respondida', 'encerrada')),
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS chat_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      conversation_id INTEGER NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+      sender TEXT NOT NULL CHECK (sender IN ('visitor', 'admin')),
+      author_name TEXT NOT NULL,
+      body TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS chat_messages_conversation ON chat_messages (conversation_id, id);
   `);
 
   const seedMarker = connection.prepare("SELECT value FROM app_meta WHERE key = 'cards_seed_initialized'").get();
@@ -171,6 +230,47 @@ function initializeDatabase(dbPath, seedPath, { adminPassword } = {}) {
   const usersQuery = connection.prepare('SELECT id, username, role, created_at FROM users ORDER BY id');
   const getUser = connection.prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE');
   const getUserById = connection.prepare('SELECT id, username, role, created_at FROM users WHERE id = ?');
+  const chatByToken = connection.prepare('SELECT * FROM chat_conversations WHERE token_hash = ?');
+  const chatById = connection.prepare('SELECT * FROM chat_conversations WHERE id = ?');
+  const chatMessages = connection.prepare('SELECT * FROM chat_messages WHERE conversation_id = ? ORDER BY id');
+  const chatMessageCount = connection.prepare('SELECT COUNT(*) AS total FROM chat_messages WHERE conversation_id = ?');
+  const insertChatMessage = connection.prepare(`
+    INSERT INTO chat_messages (conversation_id, sender, author_name, body) VALUES (?, ?, ?, ?)
+  `);
+  const setChatStatus = connection.prepare(`
+    UPDATE chat_conversations SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?
+  `);
+
+  function toConversation(row) {
+    if (!row) return null;
+    return {
+      id: row.id,
+      visitorName: row.visitor_name,
+      status: row.status,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      messages: chatMessages.all(row.id).map(toChatMessage)
+    };
+  }
+
+  function addChatMessage(row, sender, authorName, body) {
+    if (row.status === 'encerrada') {
+      throw chatError('CHAT_CLOSED', 'Esta conversa foi encerrada. Inicie uma nova conversa.');
+    }
+    if (chatMessageCount.get(row.id).total >= CHAT_MAX_MESSAGES_PER_CONVERSATION) {
+      throw chatError('CHAT_LIMIT', 'Esta conversa atingiu o limite de mensagens. Inicie uma nova conversa.');
+    }
+    connection.exec('BEGIN');
+    try {
+      insertChatMessage.run(row.id, sender, authorName, body);
+      setChatStatus.run(sender === 'admin' ? 'respondida' : 'aguardando', row.id);
+      connection.exec('COMMIT');
+    } catch (error) {
+      connection.exec('ROLLBACK');
+      throw error;
+    }
+    return toConversation(chatById.get(row.id));
+  }
 
   const db = {
     listCards(type) {
@@ -229,6 +329,69 @@ function initializeDatabase(dbPath, seedPath, { adminPassword } = {}) {
         throw error;
       }
       return false;
+    },
+    createConversation({ name, message, userId = null, fallbackName = 'Visitante' }) {
+      const body = validateChatMessage(message);
+      const visitorName = validateChatName(name) || fallbackName;
+      const token = crypto.randomBytes(24).toString('base64url');
+      connection.exec('BEGIN');
+      let conversationId;
+      try {
+        const result = connection.prepare(`
+          INSERT INTO chat_conversations (token_hash, visitor_name, user_id) VALUES (?, ?, ?)
+        `).run(hashChatToken(token), visitorName, userId);
+        conversationId = Number(result.lastInsertRowid);
+        insertChatMessage.run(conversationId, 'visitor', visitorName, body);
+        connection.exec('COMMIT');
+      } catch (error) {
+        connection.exec('ROLLBACK');
+        throw error;
+      }
+      return { token, conversation: toConversation(chatById.get(conversationId)) };
+    },
+    getConversationByToken(token) {
+      if (typeof token !== 'string' || !token || token.length > 100) return null;
+      return toConversation(chatByToken.get(hashChatToken(token)));
+    },
+    addVisitorMessage(token, message) {
+      const body = validateChatMessage(message);
+      const row = typeof token === 'string' && token.length <= 100 ? chatByToken.get(hashChatToken(token)) : null;
+      if (!row) return null;
+      return addChatMessage(row, 'visitor', row.visitor_name, body);
+    },
+    listConversations() {
+      return connection.prepare(`
+        SELECT c.id, c.visitor_name, c.status, c.created_at, c.updated_at,
+          (SELECT COUNT(*) FROM chat_messages m WHERE m.conversation_id = c.id) AS message_count,
+          (SELECT body FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS last_body,
+          (SELECT sender FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS last_sender
+        FROM chat_conversations c
+        ORDER BY CASE c.status WHEN 'aguardando' THEN 0 WHEN 'respondida' THEN 1 ELSE 2 END, c.updated_at DESC, c.id DESC
+      `).all().map((row) => ({
+        id: row.id,
+        visitorName: row.visitor_name,
+        status: row.status,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+        messageCount: row.message_count,
+        lastMessage: row.last_body,
+        lastSender: row.last_sender
+      }));
+    },
+    getConversation(id) {
+      return toConversation(chatById.get(id));
+    },
+    addAdminMessage(id, adminName, message) {
+      const body = validateChatMessage(message);
+      const row = chatById.get(id);
+      if (!row) return null;
+      return addChatMessage(row, 'admin', adminName, body);
+    },
+    closeConversation(id) {
+      const row = chatById.get(id);
+      if (!row) return null;
+      if (row.status !== 'encerrada') setChatStatus.run('encerrada', id);
+      return toConversation(chatById.get(id));
     },
     close() {
       connection.close();

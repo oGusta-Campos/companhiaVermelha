@@ -225,11 +225,13 @@ test('disponibiliza formulário de login e painel administrativo com papéis e C
   const loginPage = await fetch(`${baseUrl}/login.html`);
   assert.equal(loginPage.status, 200);
   assert.match(await loginPage.text(), /id="login-form"/);
-  for (const page of ['index.html', 'destinos.html', 'experiencias.html', 'roteiros.html', 'caderno.html', 'contato.html']) {
+  for (const page of ['index.html', 'destinos.html', 'experiencias.html', 'roteiros.html', 'caderno.html', 'faq.html', 'contato.html']) {
     const response = await fetch(`${baseUrl}/${page}`);
     assert.equal(response.status, 200, `${page} deve continuar público`);
     const html = await response.text();
     assert.match(html, /src="\/js\/auth\.js"/, `${page} deve oferecer acesso à conta`);
+    assert.match(html, /src="\/js\/chat\.js"/, `${page} deve oferecer o chat`);
+    assert.match(html, /href="faq\.html"/, `${page} deve ter link para o FAQ`);
     if (page === 'destinos.html' || page === 'caderno.html') {
       assert.match(html, /src="\/js\/public-cards\.js"/, `${page} deve carregar cards do banco`);
     } else {
@@ -244,6 +246,8 @@ test('disponibiliza formulário de login e painel administrativo com papéis e C
   const adminHtml = await adminPage.text();
   assert.match(adminHtml, /id="user-form"/);
   assert.match(adminHtml, /id="card-form"/);
+  assert.match(adminHtml, /id="chat-admin"/);
+  assert.match(adminHtml, /src="\/js\/admin-chat\.js"/);
 
   const userResponse = await fetch(`${baseUrl}/api/admin/users`, {
     method: 'POST',
@@ -292,7 +296,7 @@ test('disponibiliza formulário de login e painel administrativo com papéis e C
   const cardsBeforeInvalidInput = await fetch(`${baseUrl}/api/admin/cards?type=article`, {
     headers: { cookie: adminCookie }
   }).then((response) => response.json());
-  for (const image of ['assets/images/../secret.jpg', 'C:\\outside.jpg', 'assets/outside.jpg']) {
+  for (const image of ['assets/images/../secret.jpg', 'C:\\outside.jpg', 'assets/outside.jpg', 'assets/images/nao-existe.jpg']) {
     const invalidImage = await fetch(`${baseUrl}/api/admin/cards`, {
       method: 'POST',
       headers: { cookie: adminCookie, 'content-type': 'application/json' },

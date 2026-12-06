@@ -7,7 +7,7 @@ Este projeto mantém as páginas públicas acessíveis sem login e acrescenta um
 Abra o terminal nesta pasta do projeto e instale as dependências:
 
 ```powershell
-npm install express express-session
+npm install
 ```
 
 Inicie com:
@@ -38,6 +38,13 @@ $env:PORT=3001; npm start
 - Login padrão do administrador: usuário `admin`, senha `admin123`. A senha é simples de propósito, porque o site é só um teste. Para usar outra, defina a variável `ADMIN_PASSWORD` antes de iniciar. A senha padrão só vale quando o banco ainda não tem administrador; num banco antigo, apague `data/companhia-vermelha.sqlite` para recriá-lo.
 - Depois de entrar como admin, use a área de usuários para criar acessos comuns ou outros administradores. O botão “Apagar” exclui uma conta após confirmação e encerra seu acesso. Sua própria conta e o último administrador ficam protegidos.
 - No painel, escolha entre Destinos e Caderno Vermelho para adicionar, editar ou apagar cards. A imagem deve ser um caminho de arquivo já existente em `public/assets/images/` (informado como `assets/images/...`); esta versão não tem upload.
+
+## Chat e FAQ
+
+- O balão vermelho no canto inferior direito abre um chat. O visitante escreve sem precisar de login e acompanha o status: **enviada**, **aguardando um administrador** e **respondida**. Quando chega uma resposta, o balão mostra um número e aparece um aviso na tela. A conversa fica salva no navegador do visitante.
+- No painel (`/admin`), a seção **Mensagens do chat** lista as conversas, com as que aguardam resposta primeiro. Ali o administrador responde ou encerra uma conversa. A lista se atualiza sozinha a cada 15 segundos.
+- A página `faq.html` reúne as perguntas frequentes, com busca, filtro por tema e links diretos para cada pergunta (ex.: `faq.html#visto`). A página de contato agora mostra os três caminhos de atendimento: chat, formulário de planejamento e FAQ.
+- No Vercel, o banco é temporário (veja abaixo), então as conversas do chat também podem sumir quando uma nova instância sobe.
 
 ## Dados locais
 
