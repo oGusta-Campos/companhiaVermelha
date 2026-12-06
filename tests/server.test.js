@@ -248,6 +248,8 @@ test('disponibiliza formulário de login e painel administrativo com papéis e C
   assert.match(adminHtml, /id="card-form"/);
   assert.match(adminHtml, /id="chat-admin"/);
   assert.match(adminHtml, /src="\/js\/admin-chat\.js"/);
+  assert.match(adminHtml, /id="chat-history"/, "conversas encerradas ficam num histórico recolhível");
+  assert.match(adminHtml, /id="chat-history-list"/);
 
   const userResponse = await fetch(`${baseUrl}/api/admin/users`, {
     method: 'POST',

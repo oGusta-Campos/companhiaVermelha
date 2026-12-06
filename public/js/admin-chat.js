@@ -5,7 +5,9 @@
   if (!section) return;
 
   var list = document.getElementById('chat-list');
-  var filter = document.getElementById('chat-filter');
+  var historyList = document.getElementById('chat-history-list');
+  var historyCount = document.getElementById('chat-history-count');
+  var dismissButton = document.getElementById('chat-dismiss');
   var waitingBadge = document.getElementById('chat-waiting-badge');
   var empty = document.getElementById('chat-thread-empty');
   var body = document.getElementById('chat-thread-body');
@@ -29,6 +31,9 @@
 
   var conversations = [];
   var selectedId = null;
+  // true quando a conversa foi aberta pelo histórico (só leitura).
+  var viewingHistory = false;
+  var EMPTY_TEXT = 'Selecione uma conversa para ver as mensagens e responder.';
   var baseTitle = document.title;
 
   function showMessage(text, isError) {
@@ -94,18 +99,15 @@
     waitingBadge.classList.toggle('hidden', waiting === 0);
     document.title = waiting ? '(' + waiting + ') ' + baseTitle : baseTitle;
 
-    var visible = conversations.filter(function (c) {
-      if (filter.value === 'aguardando') return c.status === 'aguardando';
-      if (filter.value === 'abertas') return c.status !== 'encerrada';
-      return true;
-    });
+    var open = conversations.filter(function (c) { return c.status !== 'encerrada'; });
+    var closed = conversations.filter(function (c) { return c.status === 'encerrada'; });
+
     list.replaceChildren();
-    if (!visible.length) {
+    if (!open.length) {
       list.appendChild(text('li', 'text-sm text-inksoft rounded-xl bg-mist p-4',
-        conversations.length ? 'Nenhuma conversa neste filtro.' : 'Nenhuma mensagem recebida ainda.'));
-      return;
+        conversations.length ? 'Nenhuma conversa aberta agora.' : 'Nenhuma mensagem recebida ainda.'));
     }
-    visible.forEach(function (conversation) {
+    open.forEach(function (conversation) {
       var item = document.createElement('li');
       var button = document.createElement('button');
       button.type = 'button';
@@ -119,20 +121,64 @@
       button.append(
         top,
         text('span', 'text-sm text-inksoft truncate', preview),
-        text('span', 'text-[11px] text-inksoft', formatDate(conversation.updatedAt) + ' · ' + conversation.messageCount +
-          (conversation.messageCount === 1 ? ' mensagem' : ' mensagens'))
+        text('span', 'text-[11px] text-inksoft', formatDate(conversation.updatedAt) + ' · ' + countLabel(conversation.messageCount))
       );
       item.appendChild(button);
       list.appendChild(item);
     });
+
+    // Histórico: cada conversa encerrada vira uma linha compacta.
+    historyCount.textContent = String(closed.length);
+    historyList.replaceChildren();
+    if (!closed.length) {
+      historyList.appendChild(text('li', 'text-sm text-inksoft px-2 py-2', 'Nenhuma conversa encerrada ainda.'));
+    }
+    closed.forEach(function (conversation) {
+      var item = document.createElement('li');
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.chatId = String(conversation.id);
+      button.dataset.history = '1';
+      button.className = 'w-full text-left rounded-lg px-3 py-2 flex items-center justify-between gap-3 text-sm transition-colors ' +
+        (conversation.id === selectedId ? 'bg-red-mist' : 'hover:bg-mist');
+      var info = document.createElement('span');
+      info.className = 'grid min-w-0';
+      info.append(
+        text('span', 'font-semibold truncate', conversation.visitorName),
+        text('span', 'text-xs text-inksoft truncate', conversation.lastMessage || '')
+      );
+      button.append(info, text('span', 'shrink-0 text-[11px] text-inksoft text-right',
+        formatDate(conversation.updatedAt) + '\n' + countLabel(conversation.messageCount)));
+      button.lastChild.style.whiteSpace = 'pre-line';
+      item.appendChild(button);
+      historyList.appendChild(item);
+    });
+  }
+
+  function countLabel(total) {
+    return total + (total === 1 ? ' mensagem' : ' mensagens');
+  }
+
+  // Deixa o painel da direita limpo, pronto para a próxima conversa.
+  function clearThread(notice) {
+    selectedId = null;
+    viewingHistory = false;
+    reply.value = '';
+    body.classList.add('hidden');
+    empty.classList.remove('hidden');
+    empty.textContent = notice || EMPTY_TEXT;
+    renderList();
   }
 
   function renderThread(conversation) {
-    if (!conversation) {
-      selectedId = null;
-      body.classList.add('hidden');
-      empty.classList.remove('hidden');
-      return;
+    if (!conversation) return clearThread();
+    var closed = conversation.status === 'encerrada';
+    // Conversa que estava aberta e foi encerrada (pelo visitante, no meio do
+    // atendimento): limpa o painel em vez de deixá-la ocupando a tela.
+    if (closed && !viewingHistory) {
+      return clearThread('A conversa com ' + conversation.visitorName +
+        (conversation.closedBy === 'visitor' ? ' foi encerrada pelo visitante' : ' foi encerrada') +
+        ' e está no histórico, logo abaixo das conversas abertas.');
     }
     selectedId = conversation.id;
     empty.classList.add('hidden');
@@ -156,13 +202,13 @@
       messagesEl.appendChild(item);
     });
     messagesEl.scrollTop = messagesEl.scrollHeight;
-    var closed = conversation.status === 'encerrada';
     form.classList.toggle('hidden', closed);
     closedNote.classList.toggle('hidden', !closed);
     closedNote.textContent = conversation.closedBy === 'visitor'
       ? 'O visitante encerrou esta conversa. Se precisar, ele pode começar uma nova pelo chat.'
       : 'Conversa encerrada. O visitante pode começar uma nova pelo chat.';
     closeButton.classList.toggle('hidden', closed);
+    dismissButton.classList.toggle('hidden', !closed);
   }
 
   function refreshList() {
@@ -179,15 +225,19 @@
     });
   }
 
-  list.addEventListener('click', function (event) {
+  function onPick(event) {
     var button = event.target.closest('button[data-chat-id]');
     if (!button) return;
     clearFeedback();
-    openConversation(button.dataset.chatId).then(function () { reply.focus(); })
-      .catch(function (error) { showFeedback(error.message, true); });
-  });
+    viewingHistory = button.dataset.history === '1';
+    openConversation(button.dataset.chatId).then(function () {
+      if (!viewingHistory) reply.focus();
+    }).catch(function (error) { showFeedback(error.message, true); });
+  }
 
-  filter.addEventListener('change', renderList);
+  list.addEventListener('click', onPick);
+  historyList.addEventListener('click', onPick);
+  dismissButton.addEventListener('click', function () { clearThread(); });
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
@@ -220,8 +270,10 @@
     if (!selectedId || !window.confirm('Encerrar esta conversa? O visitante não poderá mais responder nela.')) return;
     request('/api/admin/chats/' + encodeURIComponent(selectedId) + '/close', { method: 'POST' })
       .then(function (conversation) {
-        renderThread(conversation);
-        showFeedback('Conversa encerrada.', false);
+        conversations = conversations.map(function (c) {
+          return c.id === conversation.id ? Object.assign({}, c, { status: 'encerrada' }) : c;
+        });
+        clearThread('Conversa com ' + conversation.visitorName + ' encerrada e guardada no histórico. O painel está livre para a próxima.');
         return refreshList();
       })
       .catch(function (error) { showFeedback(error.message, true); });
