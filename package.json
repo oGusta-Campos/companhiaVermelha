@@ -12,7 +12,6 @@
     "node": ">=24"
   },
   "dependencies": {
-    "express": "^5.3.0",
-    "express-session": "^1.19.0"
+    "express": "^5.3.0"
   }
 }

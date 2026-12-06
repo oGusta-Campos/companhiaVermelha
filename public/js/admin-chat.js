@@ -139,7 +139,8 @@
     body.classList.remove('hidden');
     nameEl.textContent = conversation.visitorName;
     metaEl.replaceChildren(statusPill(conversation.status),
-      text('span', 'ml-2', 'Iniciada em ' + formatDate(conversation.createdAt)));
+      text('span', 'ml-2', 'Iniciada em ' + formatDate(conversation.createdAt) +
+        (conversation.closedBy === 'visitor' ? ' · encerrada pelo visitante' : '')));
     messagesEl.replaceChildren();
     conversation.messages.forEach(function (msg) {
       var mine = msg.sender === 'admin';
@@ -158,6 +159,9 @@
     var closed = conversation.status === 'encerrada';
     form.classList.toggle('hidden', closed);
     closedNote.classList.toggle('hidden', !closed);
+    closedNote.textContent = conversation.closedBy === 'visitor'
+      ? 'O visitante encerrou esta conversa. Se precisar, ele pode começar uma nova pelo chat.'
+      : 'Conversa encerrada. O visitante pode começar uma nova pelo chat.';
     closeButton.classList.toggle('hidden', closed);
   }
 

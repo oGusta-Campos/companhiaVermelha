@@ -183,6 +183,10 @@ function initializeDatabase(dbPath, seedPath, { adminPassword } = {}) {
     );
     CREATE INDEX IF NOT EXISTS chat_messages_conversation ON chat_messages (conversation_id, id);
   `);
+  const chatColumns = connection.prepare('PRAGMA table_info(chat_conversations)').all().map((column) => column.name);
+  if (!chatColumns.includes('closed_by')) {
+    connection.exec("ALTER TABLE chat_conversations ADD COLUMN closed_by TEXT CHECK (closed_by IN ('visitor', 'admin'))");
+  }
 
   const seedMarker = connection.prepare("SELECT value FROM app_meta WHERE key = 'cards_seed_initialized'").get();
   if (!seedMarker) {
@@ -247,6 +251,7 @@ function initializeDatabase(dbPath, seedPath, { adminPassword } = {}) {
       id: row.id,
       visitorName: row.visitor_name,
       status: row.status,
+      closedBy: row.closed_by || null,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       messages: chatMessages.all(row.id).map(toChatMessage)
@@ -387,11 +392,20 @@ function initializeDatabase(dbPath, seedPath, { adminPassword } = {}) {
       if (!row) return null;
       return addChatMessage(row, 'admin', adminName, body);
     },
-    closeConversation(id) {
+    closeConversation(id, closedBy = 'admin') {
       const row = chatById.get(id);
       if (!row) return null;
-      if (row.status !== 'encerrada') setChatStatus.run('encerrada', id);
+      if (row.status !== 'encerrada') {
+        connection.prepare(`
+          UPDATE chat_conversations SET status = 'encerrada', closed_by = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?
+        `).run(closedBy === 'visitor' ? 'visitor' : 'admin', id);
+      }
       return toConversation(chatById.get(id));
+    },
+    closeConversationByToken(token) {
+      const row = typeof token === 'string' && token && token.length <= 100 ? chatByToken.get(hashChatToken(token)) : null;
+      if (!row) return null;
+      return this.closeConversation(row.id, 'visitor');
     },
     close() {
       connection.close();

@@ -3,6 +3,8 @@
 
   var TOKEN_KEY = 'cv-chat-token';
   var SEEN_KEY = 'cv-chat-seen';
+  var CACHE_KEY = 'cv-chat-cache';
+  var MISSES_BEFORE_LOST = 3;
   var MAX_LENGTH = 1000;
   var POLL_OPEN = 8000;
   var POLL_CLOSED = 25000;
@@ -15,7 +17,11 @@
     offline: false,
     sending: false,
     lastToastId: 0,
-    timer: null
+    timer: null,
+    misses: 0,
+    lost: false,
+    archive: [],
+    confirmingEnd: false
   };
 
   /* ---------- armazenamento local ---------- */
@@ -27,6 +33,28 @@
   }
   function read(key) {
     try { return window.localStorage.getItem(key); } catch (error) { return null; }
+  }
+
+  /* Cópia local da conversa: as mensagens continuam na tela mesmo se o servidor
+     de teste reiniciar e perder os dados, até o visitante ou o admin encerrar. */
+  function saveCache() {
+    store(CACHE_KEY, JSON.stringify({ conversation: state.conversation, archive: state.archive, lost: state.lost }));
+  }
+  function loadCache() {
+    try {
+      var cached = JSON.parse(read(CACHE_KEY) || 'null');
+      if (!cached) return;
+      if (cached.conversation && Array.isArray(cached.conversation.messages)) state.conversation = cached.conversation;
+      if (Array.isArray(cached.archive)) state.archive = cached.archive;
+      state.lost = Boolean(cached.lost);
+    } catch (error) { /* cópia inválida: ignora */ }
+  }
+  function setConversation(conversation) {
+    state.conversation = conversation;
+    state.misses = 0;
+    state.lost = false;
+    state.offline = false;
+    saveCache();
   }
 
   /* ---------- utilitários ---------- */
@@ -140,7 +168,8 @@
   headText.append(title, el('p', 'cvc-subtitle', 'Um administrador responde por aqui mesmo.'));
   var closeButton = el('button', 'cvc-close');
   closeButton.type = 'button';
-  closeButton.setAttribute('aria-label', 'Fechar chat');
+  closeButton.setAttribute('aria-label', 'Minimizar chat (a conversa continua salva)');
+  closeButton.title = 'Minimizar';
   closeButton.appendChild(icon('ic-close', 'w-5 h-5'));
   head.append(headText, closeButton);
 
@@ -159,6 +188,20 @@
   restartButton.type = 'button';
   restartButton.hidden = true;
   status.append(steps, statusTitle, statusText, restartButton);
+
+  var endBar = el('div', 'cvc-endbar');
+  var endButton = el('button', 'cvc-end', 'Encerrar conversa');
+  endButton.type = 'button';
+  var endConfirm = el('div', 'cvc-end-confirm');
+  endConfirm.setAttribute('role', 'group');
+  endConfirm.setAttribute('aria-label', 'Confirmar encerramento');
+  var endQuestion = el('span', 'cvc-end-question', 'Encerrar esta conversa? Ela fica fechada para você e para a equipe.');
+  var endYes = el('button', 'cvc-end-yes', 'Sim, encerrar');
+  endYes.type = 'button';
+  var endNo = el('button', 'cvc-end-no', 'Cancelar');
+  endNo.type = 'button';
+  endConfirm.append(endQuestion, endYes, endNo);
+  endBar.append(endButton, endConfirm);
 
   var list = el('ol', 'cvc-messages');
   list.setAttribute('aria-label', 'Mensagens da conversa');
@@ -192,7 +235,7 @@
   var hint = el('p', 'cvc-hint', 'Enter envia · Shift+Enter quebra a linha');
   form.append(nameWrap, messageLabel, messageInput, formFoot, hint);
 
-  panel.append(head, status, list, form);
+  panel.append(head, status, endBar, list, form);
   document.body.appendChild(panel);
 
   /* ---------- renderização ---------- */
@@ -225,9 +268,18 @@
     if (conversation.status === 'encerrada') {
       status.classList.add('is-closed');
       steps.hidden = true;
-      statusTitle.textContent = 'Conversa encerrada';
-      statusText.textContent = 'Um administrador encerrou este atendimento. Se precisar de algo mais, comece uma nova conversa.';
+      statusTitle.textContent = conversation.closedBy === 'visitor' ? 'Você encerrou esta conversa' : 'Conversa encerrada';
+      statusText.textContent = conversation.closedBy === 'visitor'
+        ? 'As mensagens continuam aqui para consulta. Se precisar de algo mais, comece uma nova conversa.'
+        : 'Um administrador encerrou este atendimento. Se precisar de algo mais, comece uma nova conversa.';
       restartButton.hidden = false;
+      return;
+    }
+    if (state.lost) {
+      status.classList.add('is-error');
+      steps.hidden = true;
+      statusTitle.textContent = 'O servidor reiniciou e perdeu esta conversa';
+      statusText.textContent = 'Suas mensagens continuam aqui. Ao enviar uma nova mensagem, abrimos outra conversa para a equipe com ela.';
       return;
     }
     if (conversation.status === 'respondida') {
@@ -259,11 +311,21 @@
     var messages = conversation ? conversation.messages : [];
     var stick = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
     list.replaceChildren();
-    if (!messages.length && !state.pending && !state.failed) {
+    if (!messages.length && !state.archive.length && !state.pending && !state.failed) {
       list.hidden = true;
       return;
     }
     list.hidden = false;
+    if (state.archive.length) {
+      state.archive.forEach(function (message) {
+        var old = messageItem(message, formatTime(message.createdAt));
+        old.classList.add('is-archived');
+        list.appendChild(old);
+      });
+      if (messages.length || state.pending) {
+        list.appendChild(el('li', 'cvc-divider', 'Nova conversa com a equipe'));
+      }
+    }
     var lastAdminIndex = -1;
     messages.forEach(function (m, index) { if (m.sender === 'admin') lastAdminIndex = index; });
     messages.forEach(function (message, index) {
@@ -295,6 +357,9 @@
   function renderForm() {
     var conversation = state.conversation;
     var closed = conversation && conversation.status === 'encerrada';
+    endBar.hidden = !conversation || Boolean(closed);
+    endButton.hidden = state.confirmingEnd;
+    endConfirm.hidden = !state.confirmingEnd;
     nameWrap.hidden = Boolean(conversation);
     form.hidden = Boolean(closed);
     messageInput.placeholder = conversation ? 'Escreva uma nova mensagem…' : 'Escreva sua dúvida…';
@@ -347,12 +412,18 @@
     if (!read(TOKEN_KEY)) { render(); return Promise.resolve(); }
     if (document.visibilityState === 'hidden' && state.conversation) { schedule(); return Promise.resolve(); }
     return api('GET', '/api/chat').then(function (conversation) {
-      state.conversation = conversation;
-      state.offline = false;
+      setConversation(conversation);
     }, function (error) {
       if (error.status === 404) {
-        store(TOKEN_KEY, null);
-        state.conversation = null;
+        // Não apaga nada: no Vercel a próxima tentativa pode cair em outra cópia
+        // do servidor que ainda tem a conversa. Só depois de várias falhas
+        // seguidas avisamos que ela se perdeu, mantendo as mensagens na tela.
+        state.offline = false;
+        state.misses += 1;
+        if (state.misses >= MISSES_BEFORE_LOST && state.conversation && state.conversation.status !== 'encerrada') {
+          state.lost = true;
+          saveCache();
+        }
       } else {
         state.offline = true;
       }
@@ -374,16 +445,25 @@
     state.pending = message;
     messageInput.value = '';
     render();
-    var request = state.conversation
-      ? api('POST', '/api/chat/messages', { message: message })
-      : api('POST', '/api/chat', { name: nameInput.value, message: message });
+    function startNew() {
+      var name = state.conversation ? state.conversation.visitorName : nameInput.value;
+      if (state.conversation) state.archive = state.archive.concat(state.conversation.messages);
+      return api('POST', '/api/chat', { name: name === 'Visitante' ? '' : name, message: message });
+    }
+    var request = state.conversation && !state.lost
+      ? api('POST', '/api/chat/messages', { message: message }).catch(function (error) {
+        // A conversa não existe mais no servidor: abre outra com a mesma mensagem.
+        if (error.status === 404) return startNew();
+        throw error;
+      })
+      : startNew();
     request.then(function (payload) {
       if (payload.token) store(TOKEN_KEY, payload.token);
-      state.conversation = payload.conversation || payload;
-      state.offline = false;
+      setConversation(payload.conversation || payload);
     }, function (error) {
       if (error.status === 409) {
         state.conversation = state.conversation && Object.assign({}, state.conversation, { status: 'encerrada' });
+        saveCache();
         formError.textContent = error.message;
       } else if (error.status === 400) {
         messageInput.value = message;
@@ -422,12 +502,48 @@
   toastClose.addEventListener('click', function () { toast.hidden = true; });
   restartButton.addEventListener('click', function () {
     store(TOKEN_KEY, null);
+    store(CACHE_KEY, null);
     state.conversation = null;
+    state.archive = [];
+    state.lost = false;
+    state.misses = 0;
     state.failed = null;
     formError.textContent = '';
     render();
     nameInput.focus();
   });
+  endButton.addEventListener('click', function () {
+    state.confirmingEnd = true;
+    render();
+    endNo.focus();
+  });
+  endNo.addEventListener('click', function () {
+    state.confirmingEnd = false;
+    render();
+    endButton.focus();
+  });
+  endYes.addEventListener('click', function () {
+    endYes.disabled = true;
+    var closeLocally = function () {
+      state.conversation = Object.assign({}, state.conversation, { status: 'encerrada', closedBy: 'visitor' });
+      state.lost = false;
+      saveCache();
+    };
+    var request = state.lost ? Promise.resolve(null) : api('POST', '/api/chat/close');
+    request.then(function (conversation) {
+      if (conversation) setConversation(conversation);
+      else closeLocally();
+    }, function (error) {
+      if (error.status === 404) closeLocally();
+      else formError.textContent = error.message;
+    }).then(function () {
+      endYes.disabled = false;
+      state.confirmingEnd = false;
+      render();
+      restartButton.focus();
+    });
+  });
+
   form.addEventListener('submit', function (event) {
     event.preventDefault();
     if (!state.sending) send(messageInput.value);
@@ -455,11 +571,13 @@
     if (document.visibilityState === 'visible' && read(TOKEN_KEY)) refresh();
   });
   window.addEventListener('storage', function (event) {
-    if (event.key === TOKEN_KEY || event.key === SEEN_KEY) refresh();
+    if (event.key === CACHE_KEY) loadCache();
+    if (event.key === TOKEN_KEY || event.key === SEEN_KEY || event.key === CACHE_KEY) refresh();
   });
 
   window.CompanhiaChat = { open: function () { setOpen(true); } };
 
+  if (read(TOKEN_KEY)) loadCache();
   render();
   refresh();
 })();

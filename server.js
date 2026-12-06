@@ -23,9 +23,22 @@ const DEFAULT_ADMIN_PASSWORD = 'admin123';
 const { db, initialAdminPassword } = initializeDatabase(DB_PATH, SEED_PATH, {
   adminPassword: process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD
 });
+// O segredo assina o cookie de login. No Vercel cada cópia da função precisa usar
+// o MESMO segredo, senão o login feito em uma cópia não vale na outra e o painel
+// volta para a tela de login. O ideal é definir SESSION_SECRET nas variáveis de
+// ambiente; sem ela, o segredo é derivado da senha do admin, que é igual em todas
+// as cópias. Localmente, sem SESSION_SECRET, um segredo novo é gerado a cada início.
+function resolveSessionSecret() {
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  if (!IS_VERCEL) return crypto.randomBytes(48).toString('hex');
+  console.warn('SESSION_SECRET não definida: usando um segredo derivado da senha do admin. Defina SESSION_SECRET no Vercel.');
+  const adminPassword = process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
+  return crypto.createHash('sha256').update(`companhia-vermelha:sessao:${adminPassword}`).digest('hex');
+}
+
 const app = createApp({
   db,
-  sessionSecret: process.env.SESSION_SECRET || crypto.randomBytes(48).toString('hex'),
+  sessionSecret: resolveSessionSecret(),
   publicDir: PUBLIC_DIR,
   adminDir: ADMIN_DIR,
   secureCookies: IS_VERCEL

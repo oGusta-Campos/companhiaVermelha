@@ -126,3 +126,19 @@ test('páginas servidas pelo Express recebem o script do chat', async (t) => {
   const html = await fetch(`${baseUrl}/`).then((r) => r.text());
   assert.match(html, /src="\/js\/chat\.js"/);
 });
+
+test('visitante pode encerrar a própria conversa', async (t) => {
+  const { baseUrl } = await startServer(t);
+  const { token } = await fetch(`${baseUrl}/api/chat`, json('POST', { message: 'Oi' })).then((r) => r.json());
+  assert.equal((await fetch(`${baseUrl}/api/chat/close`, { method: 'POST' })).status, 404);
+  const closed = await fetch(`${baseUrl}/api/chat/close`, { method: 'POST', headers: { 'x-chat-token': token } });
+  assert.equal(closed.status, 200);
+  const body = await closed.json();
+  assert.equal(body.status, 'encerrada');
+  assert.equal(body.closedBy, 'visitor');
+  const after = await fetch(`${baseUrl}/api/chat/messages`, json('POST', { message: 'Mais uma' }, { 'x-chat-token': token }));
+  assert.equal(after.status, 409);
+  const cookie = await adminCookie(baseUrl);
+  const list = await fetch(`${baseUrl}/api/admin/chats`, { headers: { cookie } }).then((r) => r.json());
+  assert.equal(list[0].status, 'encerrada');
+});
